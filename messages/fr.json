@@ -312,6 +312,7 @@
     "owned": "{count, plural, one {Vous avez # exemplaire de cette carte.} other {Vous avez # exemplaires de cette carte.}}",
     "notOwned": "Vous n'avez pas encore cette carte : elle peut sortir de votre prochain paquet.",
     "resellOne": "Revendre un doublon pour {coins, plural, one {# pièce} other {# pièces}}",
+    "fuse": "Fusionner des doublons",
     "sell": "Mettre aux enchères",
     "liveAuctions": "{count, plural, one {Voir la vente en cours} other {Voir les # ventes en cours}}",
     "close": "Revenir à la liste",
@@ -1147,6 +1148,8 @@
     "resellAllQuestion": "Revendre {copies, plural, one {votre doublon} other {vos # doublons}} pour {coins, plural, one {# pièce} other {# pièces}} ?",
     "resellHint": "Vous gardez un exemplaire de chaque carte.",
     "resellAllSubmit": "{copies, plural, one {Revendre le doublon} other {Revendre les # doublons}}",
+    "fuse": "Fusionner",
+    "fuseAll": "Fusionner des doublons",
     "menu": {
       "label": "Explorer",
       "families": {

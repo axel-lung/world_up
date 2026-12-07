@@ -624,6 +624,7 @@
 /* The duplicates to resell, on a block edged in moss */
 .resaleBanner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 10px 10px 10px 14px;
@@ -678,7 +679,9 @@
   border: 2px solid var(--ink);
   border-radius: 12px;
   background: var(--button-moss);
-  box-shadow: inset 0 2px 0 rgba(240, 240, 200, 0.35), 0 3px 0 var(--ink);
+  box-shadow:
+    inset 0 2px 0 rgba(240, 240, 200, 0.35),
+    0 3px 0 var(--ink);
   color: var(--ink);
   font-family: var(--font-figure);
   font-size: 14px;
@@ -945,10 +948,14 @@
   border: 3px solid var(--ink);
   border-radius: 18px;
   background:
-    linear-gradient(0deg, rgba(0, 0, 0, 0.3) 2px, transparent 2px) 0 0 / 100% 22px,
-    linear-gradient(90deg, rgba(0, 0, 0, 0.24) 2px, transparent 2px) 0 0 / 44px 22px,
+    linear-gradient(0deg, rgba(0, 0, 0, 0.3) 2px, transparent 2px) 0 0 / 100%
+      22px,
+    linear-gradient(90deg, rgba(0, 0, 0, 0.24) 2px, transparent 2px) 0 0 / 44px
+      22px,
     linear-gradient(180deg, #5a5a61, #36363c);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.12), 0 4px 0 var(--ink);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.12),
+    0 4px 0 var(--ink);
 }
 
 .balance > svg {
@@ -963,4 +970,30 @@
 
 .balance strong {
   color: var(--color-heading);
+}
+
+/* The banner's two buttons, side by side under its text */
+.resaleButtons {
+  flex-basis: 100%;
+  display: flex;
+  gap: 10px;
+}
+
+.resaleButtons > * {
+  flex: 1;
+}
+
+/* Beside "Revendre": the fusion, a block of stone rather than moss glass */
+.fuseButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-surface-2);
+  box-shadow: 0 3px 0 var(--ink);
+  color: var(--color-text);
+}
+
+.fuseButton,
+.fuseButton:hover {
+  text-decoration: none;
 }
