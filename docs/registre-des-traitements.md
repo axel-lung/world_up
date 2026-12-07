@@ -63,6 +63,17 @@ Version du 25 octobre 2026. Registre tenu par l'éditeur au titre de l'article 3
 | Données | Message du joueur, lien vers son compte |
 | Conservation | Le signalement reste, détaché du compte, après la suppression de celui-ci |
 
+## 5 bis. Bêta fermée de l'application Android
+
+| | |
+| --- | --- |
+| Finalité | Inscrire un visiteur comme testeur de la bêta fermée du Play Store (`/beta`, décidée le 07/12/2026) |
+| Base légale | Consentement (demande du visiteur), retiré sur simple demande |
+| Données | Adresse e-mail du compte Google, sans lien avec un compte World Up ; date d'inscription et d'ajout |
+| Destinataires | Google (liste des testeurs de la Play Console, qui envoie le lien vers l'application) |
+| Conservation | Jusqu'à la fin de la bêta, effacée depuis `/admin/beta` ; plus tôt à la demande |
+| Sécurité | Limite d'envois par adresse IP, en mémoire ; journal d'audit sans l'adresse |
+
 ## 6. Sécurité et prévention des abus
 
 | | |

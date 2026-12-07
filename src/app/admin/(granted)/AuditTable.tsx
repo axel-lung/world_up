@@ -25,6 +25,8 @@ const ACTION_LABELS = {
   'user.unban': 'userUnban',
   'announcement.publish': 'announcementPublish',
   'announcement.end': 'announcementEnd',
+  'beta.invite': 'betaInvite',
+  'beta.delete': 'betaDelete',
 } as const;
 
 const RULE_FIELDS = [
@@ -84,6 +86,7 @@ export async function AuditTable({ rows, showTarget = true }: { rows: AuditRow[]
       bids?: number;
       trades?: number;
       auctions?: number;
+      count?: number;
     };
     if (['rules.update', 'resale.update', 'market.update', 'prices.update'].includes(row.action)) {
       const label =
@@ -114,6 +117,8 @@ export async function AuditTable({ rows, showTarget = true }: { rows: AuditRow[]
     if (row.action === 'user.unban') return details.note ?? '';
     if (row.action === 'announcement.publish') return String(details.to ?? '');
     if (row.action === 'announcement.end') return String(details.from ?? '');
+    if (row.action === 'beta.invite') return t('audit.betaDetails', { count: details.count ?? 0 });
+    if (row.action === 'beta.delete') return '';
     if (row.action === 'auction.cancel') {
       const sale = t('audit.auctionDetails', { price: details.price ?? 0, bids: details.bids ?? 0 });
       return details.note ? `${sale} · ${details.note}` : sale;
@@ -157,6 +162,8 @@ export async function AuditTable({ rows, showTarget = true }: { rows: AuditRow[]
                     <Link href="/admin/rules">{t('audit.collectionTarget')}</Link>
                   ) : row.targetType === 'announcement' ? (
                     <Link href="/admin/announcements">{t('audit.announcementTarget', { id: row.targetId })}</Link>
+                  ) : row.targetType === 'beta_signup' ? (
+                    <Link href="/admin/beta">{t('audit.betaTarget')}</Link>
                   ) : row.targetType === 'auction' ? (
                     <Link href="/admin/market">{t('audit.auctionTarget', { id: row.targetId })}</Link>
                   ) : row.targetType === 'user' ? (

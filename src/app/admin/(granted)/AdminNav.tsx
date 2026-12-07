@@ -13,6 +13,7 @@ const LINKS = [
   { href: '/admin/market', key: 'market' },
   { href: '/admin/rules', key: 'rules' },
   { href: '/admin/announcements', key: 'announcements' },
+  { href: '/admin/beta', key: 'beta' },
   { href: '/admin/audit', key: 'audit' },
 ] as const;
 

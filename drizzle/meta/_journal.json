@@ -176,6 +176,13 @@
       "when": 1795618463071,
       "tag": "0024_vitrail_theme",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796652337030,
+      "tag": "0025_beta_signups",
+      "breakpoints": true
     }
   ]
 }

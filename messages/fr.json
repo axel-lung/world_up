@@ -410,7 +410,8 @@
       "players": "Joueurs",
       "rules": "Règles du jeu",
       "announcements": "Annonces",
-      "market": "Marché"
+      "market": "Marché",
+      "beta": "Bêta"
     },
     "twoFactor": {
       "title": "Double authentification",
@@ -585,7 +586,9 @@
         "userBan": "Joueur banni",
         "userUnban": "Bannissement levé",
         "announcementPublish": "Annonce publiée",
-        "announcementEnd": "Annonce retirée"
+        "announcementEnd": "Annonce retirée",
+        "betaInvite": "Testeurs ajoutés à la bêta",
+        "betaDelete": "Testeur de la bêta effacé"
       },
       "empty": "Aucune action pour l'instant.",
       "deletedAdmin": "compte supprimé",
@@ -598,7 +601,9 @@
       "off": "non",
       "auctionDetails": "{price, number} {price, plural, one {pièce} other {pièces}}, {bids, plural, =0 {aucune mise} one {# mise} other {# mises}}",
       "banDetails": "{trades, plural, =0 {aucun échange annulé} one {# échange annulé} other {# échanges annulés}}, {auctions, plural, =0 {aucune enchère annulée} one {# enchère annulée} other {# enchères annulées}}",
-      "deletedPlayer": "compte supprimé"
+      "deletedPlayer": "compte supprimé",
+      "betaDetails": "{count, plural, one {# adresse} other {# adresses}}",
+      "betaTarget": "Bêta fermée"
     },
     "reports": {
       "title": "Signalements",
@@ -846,6 +851,21 @@
       "bannedDone": "Joueur banni : il est déconnecté, et le motif lui est envoyé par e-mail.",
       "unbannedDone": "Bannissement levé : il peut de nouveau se connecter.",
       "history": "Historique"
+    },
+    "beta": {
+      "title": "Bêta fermée Android",
+      "intro": "Les adresses laissées sur /beta. Copiez les nouvelles dans la liste des testeurs de la Play Console, puis marquez-les comme ajoutées. Effacez-les toutes à la fin de la bêta, comme l'annonce la politique de confidentialité.",
+      "pending": "À ajouter ({count, number})",
+      "invited": "Ajoutées à la Play Console ({count, number})",
+      "copy": "À coller dans la Play Console",
+      "markInvited": "Marquer comme ajoutées",
+      "email": "Adresse",
+      "signedUp": "Inscription",
+      "invitedAt": "Ajoutée le",
+      "actions": "Actions",
+      "delete": "Effacer",
+      "emptyPending": "Aucune nouvelle adresse.",
+      "emptyInvited": "Aucune adresse ajoutée pour l'instant."
     }
   },
   "Credits": {
@@ -960,11 +980,11 @@
     },
     "collected": {
       "title": "Les données collectées",
-      "body": "<ul><li>À l'inscription : votre adresse e-mail, votre pseudo, votre date de naissance, votre mot de passe (enregistré sous une forme hachée, jamais en clair), et la version des conditions d'utilisation que vous avez acceptée, avec sa date.</li><li>Si vous vous connectez avec Google : l'adresse e-mail de votre compte Google et l'identifiant que Google lui donne. Sur le site, nous ne demandons à Google ni votre nom ni votre photo ; dans l'application Android, Google les joint d'office à sa réponse, et nous ne les gardons pas. Nous ne gardons aucun des jetons de Google.</li><li>En jouant : vos paquets, vos cartes, vos pièces, vos succès, votre série de jours, votre liste de souhaits et les dates de vos ouvertures de paquets.</li><li>Si vous débloquez une carte sur place : la carte, avec la date et l’heure de la visite. Jamais votre position.</li><li>Si vous ajoutez des amis : la liste de vos amis et des demandes envoyées ou reçues.</li><li>Si vous échangez des cartes : vos offres d'échange, les cartes proposées et les réponses.</li><li>Si vous utilisez le marché : vos ventes, vos mises et leurs montants.</li><li>Les notifications du jeu (une demande d'ami, par exemple), gardées 90 jours.</li><li>Si vous activez les notifications sur un appareil : l'adresse que le service de notifications de votre navigateur donne à cet appareil, et les clés qui chiffrent nos messages ; dans l'application Android, l'identifiant que Firebase Cloud Messaging, le service de notifications de Google, donne à votre téléphone. Ni votre adresse IP, ni votre navigateur.</li><li>Si vous signalez un problème sur une carte : votre message.</li><li>Si votre compte est suspendu : la date et le motif de la suspension.</li><li>Pour la sécurité de votre compte : vos sessions de connexion et la date de votre dernière visite.</li></ul><p>Sur la carte des monuments, « Autour de moi » demande votre position à votre appareil : elle sert, dans votre navigateur seulement, à centrer la carte et à mesurer les distances, et ne nous est pas transmise. « Je suis ici » nous l'envoie une seule fois, quand vous le touchez : le serveur vérifie que vous êtes devant le monument, puis l'oublie. Elle n'est ni enregistrée ni écrite dans nos journaux ; seule la visite l'est. « Itinéraire » ouvre l'application de cartes de votre appareil, qui reçoit la position du monument, pas la vôtre.</p><p>Votre adresse IP sert seulement, en mémoire, à limiter les tentatives de connexion : elle n'est pas enregistrée avec votre compte. Nous ne collectons ni votre nom, ni votre adresse postale, et aucun suivi publicitaire.</p>"
+      "body": "<ul><li>À l'inscription : votre adresse e-mail, votre pseudo, votre date de naissance, votre mot de passe (enregistré sous une forme hachée, jamais en clair), et la version des conditions d'utilisation que vous avez acceptée, avec sa date.</li><li>Si vous vous connectez avec Google : l'adresse e-mail de votre compte Google et l'identifiant que Google lui donne. Sur le site, nous ne demandons à Google ni votre nom ni votre photo ; dans l'application Android, Google les joint d'office à sa réponse, et nous ne les gardons pas. Nous ne gardons aucun des jetons de Google.</li><li>En jouant : vos paquets, vos cartes, vos pièces, vos succès, votre série de jours, votre liste de souhaits et les dates de vos ouvertures de paquets.</li><li>Si vous débloquez une carte sur place : la carte, avec la date et l’heure de la visite. Jamais votre position.</li><li>Si vous ajoutez des amis : la liste de vos amis et des demandes envoyées ou reçues.</li><li>Si vous échangez des cartes : vos offres d'échange, les cartes proposées et les réponses.</li><li>Si vous utilisez le marché : vos ventes, vos mises et leurs montants.</li><li>Les notifications du jeu (une demande d'ami, par exemple), gardées 90 jours.</li><li>Si vous activez les notifications sur un appareil : l'adresse que le service de notifications de votre navigateur donne à cet appareil, et les clés qui chiffrent nos messages ; dans l'application Android, l'identifiant que Firebase Cloud Messaging, le service de notifications de Google, donne à votre téléphone. Ni votre adresse IP, ni votre navigateur.</li><li>Si vous signalez un problème sur une carte : votre message.</li><li>Si vous vous inscrivez à la bêta fermée de l'application Android : l'adresse e-mail de votre compte Google, sans lien avec votre compte World Up.</li><li>Si votre compte est suspendu : la date et le motif de la suspension.</li><li>Pour la sécurité de votre compte : vos sessions de connexion et la date de votre dernière visite.</li></ul><p>Sur la carte des monuments, « Autour de moi » demande votre position à votre appareil : elle sert, dans votre navigateur seulement, à centrer la carte et à mesurer les distances, et ne nous est pas transmise. « Je suis ici » nous l'envoie une seule fois, quand vous le touchez : le serveur vérifie que vous êtes devant le monument, puis l'oublie. Elle n'est ni enregistrée ni écrite dans nos journaux ; seule la visite l'est. « Itinéraire » ouvre l'application de cartes de votre appareil, qui reçoit la position du monument, pas la vôtre.</p><p>Votre adresse IP sert seulement, en mémoire, à limiter les tentatives de connexion : elle n'est pas enregistrée avec votre compte. Nous ne collectons ni votre nom, ni votre adresse postale, et aucun suivi publicitaire.</p>"
     },
     "purposes": {
       "title": "Pourquoi, et sur quelle base",
-      "body": "<ul><li>Créer et gérer votre compte, faire fonctionner le jeu et le classement, vérifier votre âge : c'est l'exécution des conditions d'utilisation, notre contrat.</li><li>Vous envoyer les e-mails du compte (confirmation de l'adresse, mot de passe oublié, avertissement avant la suppression d'un compte inactif, suspension d'un compte) : exécution du contrat.</li><li>Vous permettre de vous connecter avec votre compte Google, si vous le choisissez : exécution du contrat.</li><li>Vous envoyer les notifications du jeu sur les appareils où vous les activez : exécution du contrat.</li><li>Garder la preuve de votre acceptation des conditions, traiter vos signalements : notre intérêt légitime.</li><li>Protéger le site et les joueurs (limites de tentatives, détection des comptes multiples par l'adresse e-mail, suspension des comptes qui enfreignent les conditions d'utilisation) : notre intérêt légitime.</li></ul><p>Nous n'envoyons ni lettre d'information ni publicité, et nous ne vendons ni ne louons vos données.</p>"
+      "body": "<ul><li>Créer et gérer votre compte, faire fonctionner le jeu et le classement, vérifier votre âge : c'est l'exécution des conditions d'utilisation, notre contrat.</li><li>Vous envoyer les e-mails du compte (confirmation de l'adresse, mot de passe oublié, avertissement avant la suppression d'un compte inactif, suspension d'un compte) : exécution du contrat.</li><li>Vous permettre de vous connecter avec votre compte Google, si vous le choisissez : exécution du contrat.</li><li>Vous envoyer les notifications du jeu sur les appareils où vous les activez : exécution du contrat.</li><li>Vous inscrire comme testeur de la bêta fermée de l'application Android, si vous le demandez : votre consentement, que vous retirez en nous écrivant.</li><li>Garder la preuve de votre acceptation des conditions, traiter vos signalements : notre intérêt légitime.</li><li>Protéger le site et les joueurs (limites de tentatives, détection des comptes multiples par l'adresse e-mail, suspension des comptes qui enfreignent les conditions d'utilisation) : notre intérêt légitime.</li></ul><p>Nous n'envoyons ni lettre d'information ni publicité, et nous ne vendons ni ne louons vos données.</p>"
     },
     "public": {
       "title": "Ce qui est public",
@@ -972,11 +992,11 @@
     },
     "recipients": {
       "title": "Qui reçoit vos données",
-      "body": "<p>L'éditeur, et les prestataires qui agissent pour lui, liés par un contrat de sous-traitance :</p><ul><li>l'hébergeur du site, {host}, dans l'Union européenne ;</li><li>Brevo, société française, qui envoie les e-mails du compte ;</li><li>Google, qui remet les notifications de l'application Android (Firebase Cloud Messaging).</li></ul><p>Si vous choisissez de vous connecter avec Google, Google sait que vous vous connectez à World Up, et nous transmet votre adresse e-mail et l'identifiant de votre compte. Google agit alors pour son propre compte, selon ses règles de confidentialité.</p><p>Si vous activez les notifications, elles passent par le service de votre navigateur (Google pour Chrome et Android, Mozilla pour Firefox, Apple pour Safari, Microsoft pour Edge), qui les remet à votre appareil. Ces services sont établis aux États-Unis ; le contenu des notifications est chiffré pour votre appareil, et ils n'en voient que l'heure d'envoi.</p><p>Dans l'application Android, les notifications passent par Firebase Cloud Messaging, de Google, établi aux États-Unis, qui agit pour notre compte : il voit leur texte (par exemple « Margot vous demande en ami. ») pour l'afficher sur votre téléphone.</p>"
+      "body": "<p>L'éditeur, et les prestataires qui agissent pour lui, liés par un contrat de sous-traitance :</p><ul><li>l'hébergeur du site, {host}, dans l'Union européenne ;</li><li>Brevo, société française, qui envoie les e-mails du compte ;</li><li>Google, qui remet les notifications de l'application Android (Firebase Cloud Messaging).</li></ul><p>Si vous vous inscrivez à la bêta fermée, nous ajoutons votre adresse à la liste des testeurs de l'application dans la console du Play Store, de Google, qui vous envoie le lien vers l'application.</p><p>Si vous choisissez de vous connecter avec Google, Google sait que vous vous connectez à World Up, et nous transmet votre adresse e-mail et l'identifiant de votre compte. Google agit alors pour son propre compte, selon ses règles de confidentialité.</p><p>Si vous activez les notifications, elles passent par le service de votre navigateur (Google pour Chrome et Android, Mozilla pour Firefox, Apple pour Safari, Microsoft pour Edge), qui les remet à votre appareil. Ces services sont établis aux États-Unis ; le contenu des notifications est chiffré pour votre appareil, et ils n'en voient que l'heure d'envoi.</p><p>Dans l'application Android, les notifications passent par Firebase Cloud Messaging, de Google, établi aux États-Unis, qui agit pour notre compte : il voit leur texte (par exemple « Margot vous demande en ami. ») pour l'afficher sur votre téléphone.</p>"
     },
     "retention": {
       "title": "Combien de temps",
-      "body": "<ul><li>Un compte dont l'adresse n'a jamais été confirmée est supprimé au bout de 30 jours.</li><li>Votre compte est conservé tant que vous ne le supprimez pas. Après 3 ans sans visite, il est supprimé, après un e-mail qui vous prévient 30 jours avant.</li><li>La suppression d'un compte efface toutes ses données. Les signalements restent, détachés du compte, et l'autre joueur d'un échange ou d'une vente garde son historique, sans votre pseudo. Le journal d'administration garde la trace d'une suspension, avec sa date et son motif.</li><li>Les sauvegardes de la base de données sont gardées 14 jours : une donnée supprimée en disparaît dans ce délai.</li><li>Les notifications du jeu sont effacées au bout de 90 jours. Un appareil cesse de les recevoir, et son adresse est effacée, quand vous les désactivez, quand vous vous déconnectez de cet appareil, ou quand le service de notifications ne le connaît plus.</li><li>Les e-mails en attente d'envoi sont effacés un jour après leur envoi.</li></ul>"
+      "body": "<ul><li>Un compte dont l'adresse n'a jamais été confirmée est supprimé au bout de 30 jours.</li><li>Votre compte est conservé tant que vous ne le supprimez pas. Après 3 ans sans visite, il est supprimé, après un e-mail qui vous prévient 30 jours avant.</li><li>La suppression d'un compte efface toutes ses données. Les signalements restent, détachés du compte, et l'autre joueur d'un échange ou d'une vente garde son historique, sans votre pseudo. Le journal d'administration garde la trace d'une suspension, avec sa date et son motif.</li><li>Les sauvegardes de la base de données sont gardées 14 jours : une donnée supprimée en disparaît dans ce délai.</li><li>Les notifications du jeu sont effacées au bout de 90 jours. Un appareil cesse de les recevoir, et son adresse est effacée, quand vous les désactivez, quand vous vous déconnectez de cet appareil, ou quand le service de notifications ne le connaît plus.</li><li>L'adresse laissée pour la bêta fermée est effacée à la fin de la bêta, ou plus tôt si vous nous le demandez.</li><li>Les e-mails en attente d'envoi sont effacés un jour après leur envoi.</li></ul>"
     },
     "rights": {
       "title": "Vos droits",
@@ -1887,5 +1907,26 @@
       "failed": "La réparation n'a pas abouti. Réessayez dans un instant."
     },
     "continue": "Continuer"
+  },
+  "Beta": {
+    "title": "Bêta fermée Android",
+    "description": "Inscrivez-vous à la bêta fermée de World Up sur le Play Store.",
+    "intro": "L'application Android de World Up est en bêta fermée sur le Play Store. Laissez-nous l'adresse de votre compte Google pour en faire partie.",
+    "stepsTitle": "Comment ça marche",
+    "steps": {
+      "address": "Indiquez l'adresse e-mail du compte Google que vous utilisez sur le Play Store.",
+      "added": "Nous l'ajoutons à la liste des testeurs de l'application.",
+      "mail": "Vous recevez un e-mail avec le lien vers l'application, pour l'installer depuis le Play Store."
+    },
+    "email": "Adresse e-mail de votre compte Play Store",
+    "emailHint": "Celle du compte Google connecté au Play Store de votre téléphone.",
+    "submit": "Rejoindre la bêta",
+    "privacy": "Votre adresse sert seulement à vous inscrire comme testeur : nous la transmettons à Google pour la liste de la bêta, et l'effaçons à la fin de la bêta. Voir la <link>politique de confidentialité</link>.",
+    "sent": "C'est noté ! Nous inscrivons <strong>{email}</strong> à la bêta.",
+    "sentNext": "Vous recevrez un e-mail avec le lien vers l'application mobile dès que vous serez ajouté à la liste des testeurs. Pensez à regarder vos courriers indésirables.",
+    "errors": {
+      "invalid": "Cette adresse e-mail n'est pas valide.",
+      "tooMany": "Trop d'inscriptions depuis votre connexion. Réessayez dans une heure."
+    }
   }
 }

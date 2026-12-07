@@ -955,3 +955,15 @@ export const announcements = pgTable(
     check('announcements_ends_after_start', sql`${table.endsAt} IS NULL OR ${table.endsAt} >= ${table.startsAt}`),
   ],
 );
+
+// The Play Store's closed beta (/beta): the Google accounts testers asked to be
+// added with, copied into the Play Console's testers list from /admin/beta.
+// Site-wide, hence no collection. Rows are deleted when the beta ends.
+export const betaSignups = pgTable('beta_signups', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  // Trimmed and lowercased
+  email: text('email').notNull().unique(),
+  // Set once the address is in the Play Console's list
+  invitedAt: timestamp('invited_at', { withTimezone: true }),
+  createdAt: createdAt(),
+});

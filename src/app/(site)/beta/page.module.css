@@ -1,0 +1,24 @@
+/* /beta: the information page's column, narrowed around its one field. */
+.page {
+  max-width: 560px;
+}
+
+.steps {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.privacy {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
