@@ -368,6 +368,10 @@ export const gameRules = pgTable('game_rules', {
   visitRadiusMetres: integer('visit_radius_metres').notNull().default(200),
   visitMaxAccuracyMetres: integer('visit_max_accuracy_metres').notNull().default(100),
   visitsPerDay: integer('visits_per_day').notNull().default(5),
+  // Weekly challenges (src/lib/game/challenges.ts): so many drawn each week,
+  // and the bonus packs for claiming all of them
+  challengesPerWeek: integer('challenges_per_week').notNull().default(3),
+  challengeBonusPacks: integer('challenge_bonus_packs').notNull().default(1),
   updatedAt: updatedAt(),
 });
 
@@ -587,6 +591,7 @@ export const coinReason = pgEnum('coin_reason', [
   'auction_sale',
   'pack_opening',
   'streak_repair',
+  'challenge',
 ]);
 
 // Append-only: the balance is the sum of the player's entries and never goes
@@ -659,6 +664,131 @@ export const userAchievements = pgTable(
     obtainedAt: timestamp('obtained_at', { withTimezone: true }).notNull(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.achievementId] })],
+);
+
+// Fusing duplicates (decided on 2026-12-07, src/lib/game/fusion.ts): so many
+// spare copies of a rarity make one card of the rarity above, drawn among the
+// player's missing ones. A rarity without a row (or the rarest) can't be fused.
+export const fusionCosts = pgTable(
+  'fusion_costs',
+  {
+    collectionId: integer('collection_id')
+      .notNull()
+      .references(() => collections.id),
+    rarity: rarity('rarity').notNull(),
+    copies: integer('copies').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.collectionId, table.rarity] }),
+    check('fusion_costs_positive', sql`${table.copies} > 0`),
+  ],
+);
+
+export const fusions = pgTable(
+  'fusions',
+  {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    collectionId: integer('collection_id')
+      .notNull()
+      .references(() => collections.id),
+    // The rarity of the copies given; the card obtained is of the one above
+    rarity: rarity('rarity').notNull(),
+    cardId: integer('card_id')
+      .notNull()
+      .references(() => cards.id),
+    isNew: boolean('is_new').notNull(),
+    // The copies given: [{ cardId, copies }]
+    consumed: jsonb('consumed').notNull(),
+    // Sent by the page: the same form sent twice fuses once
+    idempotencyKey: uuid('idempotency_key').notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex('fusions_user_key').on(table.userId, table.idempotencyKey),
+    index('fusions_user_created_at_idx').on(table.userId, table.createdAt),
+  ],
+);
+
+// Weekly challenges (decided on 2026-12-07, src/lib/game/challenges.ts): a
+// catalogue of goals, the same few drawn for every player each week (Monday
+// to Sunday in Paris), each claimed once for its coins; claiming them all
+// adds game_rules.challenge_bonus_packs to the reserve.
+export const challengeKind = pgEnum('challenge_kind', [
+  'packs_opened',
+  'days_played',
+  'new_cards',
+  'rarity_drawn',
+  'duplicates_resold',
+  'fusions',
+  'trades_completed',
+  'visits',
+]);
+
+export const challenges = pgTable(
+  'challenges',
+  {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    collectionId: integer('collection_id')
+      .notNull()
+      .references(() => collections.id),
+    code: text('code').notNull(),
+    kind: challengeKind('kind').notNull(),
+    threshold: integer('threshold').notNull(),
+    // rarity_drawn: cards of this rarity or rarer
+    rarity: rarity('rarity'),
+    rewardCoins: integer('reward_coins').notNull(),
+    // Only active ones are drawn
+    active: boolean('active').notNull().default(true),
+  },
+  (table) => [
+    uniqueIndex('challenges_collection_code_key').on(table.collectionId, table.code),
+    check('challenges_positive', sql`${table.threshold} > 0 AND ${table.rewardCoins} >= 0`),
+  ],
+);
+
+// A week's draw, its terms copied so that editing the catalogue changes no running week
+export const weeklyChallenges = pgTable(
+  'weekly_challenges',
+  {
+    collectionId: integer('collection_id')
+      .notNull()
+      .references(() => collections.id),
+    // The week's Monday (Paris)
+    week: date('week', { mode: 'string' }).notNull(),
+    position: integer('position').notNull(),
+    challengeId: integer('challenge_id').references(() => challenges.id, { onDelete: 'set null' }),
+    kind: challengeKind('kind').notNull(),
+    threshold: integer('threshold').notNull(),
+    rarity: rarity('rarity'),
+    rewardCoins: integer('reward_coins').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.collectionId, table.week, table.position] })],
+);
+
+export const challengeClaims = pgTable(
+  'challenge_claims',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    collectionId: integer('collection_id')
+      .notNull()
+      .references(() => collections.id),
+    week: date('week', { mode: 'string' }).notNull(),
+    position: integer('position').notNull(),
+    claimedAt: timestamp('claimed_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.collectionId, table.week, table.position] }),
+    foreignKey({
+      name: 'challenge_claims_weekly_fk',
+      columns: [table.collectionId, table.week, table.position],
+      foreignColumns: [weeklyChallenges.collectionId, weeklyChallenges.week, weeklyChallenges.position],
+    }),
+  ],
 );
 
 // The badge a player shows beside their pseudo: one of their achievements,

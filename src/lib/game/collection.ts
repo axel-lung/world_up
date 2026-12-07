@@ -342,6 +342,14 @@ export async function openingCards(userId: string, openingId: number, collection
 
 export type OpenedCard = Awaited<ReturnType<typeof openingCards>>[number];
 
+/** One card as the player sees it in their collection, with their copies (a fusion's card). */
+export async function ownedCard(userId: string, cardId: number, collectionSlug: string, labels: LicenseLabels) {
+  const [row] = await db.select(cardColumns).from(cards).where(eq(cards.id, cardId));
+  if (!row) return null;
+  const printed = await printedSeries([cardId]);
+  return toCollectionCard({ ...row, quantity: await ownedCopies(userId, cardId) }, printed.get(cardId) ?? null, collectionSlug, labels);
+}
+
 /** Copies the player owns of one card (0 when none). */
 export async function ownedCopies(userId: string, cardId: number): Promise<number> {
   const [row] = await db

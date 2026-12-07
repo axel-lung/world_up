@@ -6,10 +6,12 @@ import { db } from '@/db';
 import { requireAdmin } from '@/lib/admin';
 import { listAudit } from '@/lib/catalog/admin';
 import { DEFAULT_COLLECTION_SLUG } from '@/lib/collections';
+import { getChallengeCatalog } from '@/lib/game/challenges';
 import { PER_MILLION } from '@/lib/game/draw';
 import {
   currentOdds,
   getActiveCollection,
+  getFusionCosts,
   getGameRules,
   getMarketPrices,
   getMarketRules,
@@ -22,6 +24,9 @@ import { toParisDateTime } from '@/lib/paris-time';
 import { RARITIES } from '@/lib/rarity';
 import { AuditTable } from '../AuditTable';
 import {
+  ChallengeRulesForm,
+  ChallengesForm,
+  FusionCostsForm,
   GameRulesForm,
   MarketPricesForm,
   MarketRulesForm,
@@ -43,7 +48,7 @@ export default async function AdminRulesPage() {
   const collection = await getActiveCollection(DEFAULT_COLLECTION_SLUG);
   if (!collection) notFound();
   const now = new Date();
-  const [t, tRarity, format, rules, streak, resale, market, prices, odds, visible, history] = await Promise.all([
+  const [t, tRarity, format, rules, streak, resale, market, prices, odds, visible, history, fusion, catalog] = await Promise.all([
     getTranslations('Admin.rules'),
     getTranslations('Rarity'),
     getFormatter(),
@@ -55,6 +60,8 @@ export default async function AdminRulesPage() {
     currentOdds(db, collection.id, now),
     visibleCardsByRarity(collection.id),
     listAudit({ targetType: 'collection', targetId: String(collection.id), limit: 20 }),
+    getFusionCosts(db, collection.id),
+    getChallengeCatalog(db, collection.id),
   ]);
   const empty = Object.fromEntries(RARITIES.map((rarity) => [rarity, 0])) as Record<(typeof RARITIES)[number], number>;
 
@@ -82,6 +89,19 @@ export default async function AdminRulesPage() {
         <h2 id="visits-heading">{t('visitsHeading')}</h2>
         <p className={styles.muted}>{t('visitsIntro', { max: MAX_VISIT_RADIUS_METRES, speed: MAX_TRAVEL_KMH })}</p>
         <VisitRulesForm rules={rules} />
+      </section>
+
+      <section className={styles.section} aria-labelledby="challenges-heading">
+        <h2 id="challenges-heading">{t('challengesHeading')}</h2>
+        <p className={styles.muted}>{t('challengesIntro')}</p>
+        <ChallengeRulesForm rules={rules} />
+        <ChallengesForm catalog={catalog} />
+      </section>
+
+      <section className={styles.section} aria-labelledby="fusion-heading">
+        <h2 id="fusion-heading">{t('fusionHeading')}</h2>
+        <p className={styles.muted}>{t('fusionIntro')}</p>
+        <FusionCostsForm costs={fusion} />
       </section>
 
       <section className={styles.section} aria-labelledby="resale-heading">

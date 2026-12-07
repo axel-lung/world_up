@@ -26,7 +26,11 @@ export type GameErrorCode =
   | 'bidOverCoins'
   | 'wishOwned'
   | 'wishFull'
-  | 'wishUnavailable';
+  | 'wishUnavailable'
+  | 'fusionClosed'
+  | 'notEnoughDuplicates'
+  | 'challengeNotDone'
+  | 'challengeOver';
 
 export class GameError extends Error {
   constructor(readonly code: GameErrorCode) {

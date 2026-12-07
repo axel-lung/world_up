@@ -7,6 +7,7 @@ import {
   ChevronRight,
   CircleUser,
   Coins,
+  Combine,
   Copy,
   Flame,
   Heart,
@@ -20,6 +21,7 @@ import {
   Percent,
   Store,
   Tag,
+  Target,
   Trophy,
   Users,
 } from 'lucide-react';
@@ -38,8 +40,10 @@ import { StoneArch } from '@/components/ui/StoneArch';
 import { db } from '@/db';
 import { achievementTitle } from '@/lib/game/achievement-title';
 import { listAchievements } from '@/lib/game/achievements';
+import { claimable, getPlayerChallenges } from '@/lib/game/challenges';
 import { coinBalance, duplicatesValue } from '@/lib/game/coins';
 import { collectionCounts, seriesProgress, type SeriesProgress } from '@/lib/game/collection';
+import { fusionOptions } from '@/lib/game/fusions';
 import { playerRank } from '@/lib/game/leaderboard';
 import { wishesOnSale } from '@/lib/game/market';
 import { getReserve } from '@/lib/game/packs';
@@ -107,6 +111,8 @@ export default async function GameHomePage({ params, searchParams }: PageProps<'
     requests,
     unread,
     wishedOnSale,
+    challenges,
+    fusions,
   ] = await Promise.all([
       getTranslations('Game'),
       getTranslations('Nav'),
@@ -128,6 +134,8 @@ export default async function GameHomePage({ params, searchParams }: PageProps<'
       receivedRequestCount(user.id),
       unreadCount(user.id),
       wishesOnSale(user.id, collection.id, now),
+      getPlayerChallenges(user.id, collection.id, now),
+      fusionOptions(user.id, collection.id, now),
     ]);
   const number = (value: number) => format.number(value);
   const percent = (owned: number, total: number) =>
@@ -143,6 +151,11 @@ export default async function GameHomePage({ params, searchParams }: PageProps<'
     .sort((a, b) => b.progress / b.threshold - a.progress / a.threshold || a.threshold - b.threshold)
     .slice(0, NEXT_ACHIEVEMENTS);
   const [nearest] = nextAchievements;
+  const toClaim = claimable(challenges);
+  const weekDone = challenges.current.challenges.filter((c) => c.done).length;
+  const weekTotal = challenges.current.challenges.length;
+  // A fusion within reach: enough spare copies of a rarity
+  const fusionReady = fusions.some((option) => option.spare >= option.cost);
   const cardsCount = (items: { quantity: number }[]) => items.reduce((sum, item) => sum + item.quantity, 0);
 
   const seriesGauge = (s: SeriesProgress) => (
@@ -320,18 +333,22 @@ export default async function GameHomePage({ params, searchParams }: PageProps<'
                 content: menuFace(<Trophy />, t('menu.achievements')),
               })}
             </li>
-            {menuLink('/leaderboard', <Medal />, t('menu.leaderboard'))}
+            {menuLink(paths.challenges, <Target />, t('menu.challenges'), {
+              count: toClaim,
+              label: t('menu.toClaim', { count: toClaim }),
+            })}
           </>,
         )}
         <ul className={home.menuPills}>
           {menuPill('/account', <CircleUser aria-hidden />, t('menu.account'))}
+          {menuPill('/leaderboard', <Medal aria-hidden />, t('menu.leaderboard'))}
           {menuPill('/rules', <BookOpen aria-hidden />, t('menu.rules'))}
           {menuPill('/odds', <Percent aria-hidden />, t('menu.odds'))}
           {menuPill('/credits', <Info aria-hidden />, t('menu.credits'))}
         </ul>
       </nav>
 
-      {(offer || wishedOnSale > 0 || duplicates.copies > 0 || nearest) && (
+      {(offer || wishedOnSale > 0 || duplicates.copies > 0 || nearest || weekTotal > 0) && (
         <section className={`${phone.section} phone-only`} aria-labelledby="todo-heading">
           <h2 id="todo-heading">{t('todo')}</h2>
           <ul className={phone.rows}>
@@ -347,6 +364,40 @@ export default async function GameHomePage({ params, searchParams }: PageProps<'
                       {tTrades('summary', { give: cardsCount(offer.gives), get: cardsCount(offer.gets) })} ·{' '}
                       {tTrades('expiresIn', { when: format.relativeTime(offer.expiresAt, now) })}
                     </span>
+                  </span>
+                  <ChevronRight aria-hidden className={phone.chevron} />
+                </Link>
+              </li>
+            )}
+            {weekTotal > 0 && (
+              <li>
+                <Link href={paths.challenges} className={phone.row}>
+                  <span className={phone.disc} data-tone={toClaim > 0 ? 'sage' : undefined} aria-hidden="true">
+                    <Target />
+                  </span>
+                  <span className={phone.rowText}>
+                    <span className={phone.rowTitle}>
+                      {toClaim > 0
+                        ? t('todoChallenges', { count: toClaim })
+                        : t('todoChallengesWeek', { done: weekDone, total: weekTotal })}
+                    </span>
+                    <span className={phone.rowMeta}>
+                      {t('todoChallengesMeta', { when: format.relativeTime(challenges.endsAt, now) })}
+                    </span>
+                  </span>
+                  <ChevronRight aria-hidden className={phone.chevron} />
+                </Link>
+              </li>
+            )}
+            {fusionReady && (
+              <li>
+                <Link href={paths.fusion} className={phone.row}>
+                  <span className={phone.disc} data-tone="accent" aria-hidden="true">
+                    <Combine />
+                  </span>
+                  <span className={phone.rowText}>
+                    <span className={phone.rowTitle}>{t('todoFusion')}</span>
+                    <span className={phone.rowMeta}>{t('todoFusionMeta')}</span>
                   </span>
                   <ChevronRight aria-hidden className={phone.chevron} />
                 </Link>
@@ -451,6 +502,13 @@ export default async function GameHomePage({ params, searchParams }: PageProps<'
             <ButtonLink href={paths.open} variant="primary" size="large" icon={<PackageOpen aria-hidden />}>
               {t('openPack')}
             </ButtonLink>
+            {weekTotal > 0 && (
+              <ButtonLink href={paths.challenges} icon={<Target aria-hidden />}>
+                {toClaim > 0
+                  ? t('todoChallenges', { count: toClaim })
+                  : t('todoChallengesWeek', { done: weekDone, total: weekTotal })}
+              </ButtonLink>
+            )}
           </div>
         </section>
 
@@ -475,6 +533,11 @@ export default async function GameHomePage({ params, searchParams }: PageProps<'
             {duplicates.copies > 0 && (
               <ButtonLink href={`${paths.collection}?tab=duplicates`} variant="ghost">
                 {t('seeDuplicates')}
+              </ButtonLink>
+            )}
+            {fusions.length > 0 && (
+              <ButtonLink href={paths.fusion} variant="ghost" icon={<Combine aria-hidden />}>
+                {t('menu.fusion')}
               </ButtonLink>
             )}
           </div>

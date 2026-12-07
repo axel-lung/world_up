@@ -73,3 +73,33 @@ export function parseMarketParams(params: SearchParams) {
 }
 
 export type MarketParams = ReturnType<typeof parseMarketParams>;
+
+const fusionSchema = z.object({
+  fusion: z.coerce.number().int().positive().nullable().catch(null),
+  wished: z.boolean().catch(false),
+  error: z.enum(['fusionClosed', 'notEnoughDuplicates']).nullable().catch(null),
+});
+
+/** The outcome of a fusion, which fuseAction puts in the address it returns to. */
+export function parseFusionParams(params: SearchParams) {
+  return fusionSchema.parse({
+    fusion: one(params.fusion) ?? null,
+    wished: one(params.wished) === '1',
+    error: one(params.error) ?? null,
+  });
+}
+
+const claimSchema = z.object({
+  coins: z.coerce.number().int().min(0).nullable().catch(null),
+  packs: z.coerce.number().int().min(0).catch(0),
+  error: z.enum(['challengeNotDone', 'challengeOver']).nullable().catch(null),
+});
+
+/** The outcome of a challenge's claim, which claimChallengeAction puts in the address it returns to. */
+export function parseClaimParams(params: SearchParams) {
+  return claimSchema.parse({
+    coins: one(params.coins) ?? null,
+    packs: one(params.packs) ?? 0,
+    error: one(params.error) ?? null,
+  });
+}

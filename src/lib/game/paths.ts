@@ -8,6 +8,8 @@ export function gamePath(collection: string) {
     history: `${home}/packs/history`,
     collection: `${home}/collection`,
     wishlist: `${home}/wishlist`,
+    fusion: `${home}/fusion`,
+    challenges: `${home}/challenges`,
     map: `${home}/map`,
     mapOfCard: (slug: string) => `${home}/map?card=${encodeURIComponent(slug)}`,
     /** The map on a card, "Je suis ici" started at once. */

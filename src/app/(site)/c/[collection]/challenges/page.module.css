@@ -1,0 +1,89 @@
+/* The week's challenges: one column, phone or not, like the packs page */
+main.page {
+  max-width: 560px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A challenge: its medallion, its gauge and coins, its button once done */
+.challenge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.challenge[data-claimed] {
+  border-color: var(--color-moss-edge);
+  background: var(--color-sage-tint);
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.reward {
+  color: var(--color-accent-strong);
+  font-family: var(--font-figure);
+  font-size: 14px;
+}
+
+.claim {
+  flex: none;
+}
+
+.claimed {
+  flex: none;
+  color: var(--color-moss-text);
+  font-family: var(--font-heading);
+  font-size: 14px;
+}
+
+/* The bonus packs for claiming them all */
+.bonus {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 2px dashed var(--color-copper-edge);
+  border-radius: var(--radius-md);
+  color: var(--color-heading);
+}
+
+.bonus svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--color-accent);
+}
+
+.bonus[data-claimed] {
+  border-style: solid;
+  border-color: var(--color-moss-edge);
+  color: var(--color-moss-text);
+}
+
+.bonus[data-claimed] svg {
+  color: var(--color-sage);
+}
+
+.previous {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

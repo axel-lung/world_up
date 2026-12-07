@@ -10,6 +10,7 @@ import { achievementTitle } from '@/lib/game/achievement-title';
 import { gamePath } from '@/lib/game/paths';
 import {
   getActiveCollection,
+  getFusionCosts,
   getGameRules,
   getMarketPrices,
   getMarketRules,
@@ -30,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RulesPage() {
   const collection = await getActiveCollection(DEFAULT_COLLECTION_SLUG);
   if (!collection) notFound();
-  const [t, tRarity, tAchievement, format, rules, streak, resale, list, market, prices] = await Promise.all([
+  const [t, tRarity, tAchievement, format, rules, streak, resale, list, market, prices, fusion] = await Promise.all([
     getTranslations('Rules'),
     getTranslations('Rarity'),
     getTranslations('Achievements'),
@@ -41,7 +42,12 @@ export default async function RulesPage() {
     db.select().from(achievements).where(eq(achievements.collectionId, collection.id)).orderBy(asc(achievements.position)),
     getMarketRules(db, collection.id),
     getMarketPrices(db, collection.id),
+    getFusionCosts(db, collection.id),
   ]);
+  const fusible = RARITIES.slice(1)
+    .map((rarity, index) => ({ rarity, target: RARITIES[index], copies: fusion[rarity] }))
+    .filter((entry) => entry.copies !== null)
+    .reverse();
   const durations = format.list(market.auctionDurationsHours.map(String), { type: 'disjunction' });
 
   return (
@@ -101,6 +107,44 @@ export default async function RulesPage() {
           <li>{t('collectionMissing')}</li>
           <li>{t('collectionDuplicates')}</li>
           <li>{t('collectionWishlist', { max: WISHLIST_MAX })}</li>
+        </ul>
+      </section>
+
+      <section className={styles.section} aria-labelledby="fusion-heading">
+        <h2 id="fusion-heading">{t('fusionHeading')}</h2>
+        <ul>
+          <li>{t('fusionHow')}</li>
+          <li>{t('fusionKeeps')}</li>
+        </ul>
+        {fusible.length > 0 && (
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <caption className="sr-only">{t('fusionCaption')}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t('fusionGiven')}</th>
+                  <th scope="col">{t('fusionObtained')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {fusible.map((entry) => (
+                  <tr key={entry.rarity}>
+                    <th scope="row">{t('fusionCopies', { copies: entry.copies!, rarity: tRarity(entry.rarity) })}</th>
+                    <td>{t('fusionCard', { rarity: tRarity(entry.target) })}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className={styles.section} aria-labelledby="challenges-heading">
+        <h2 id="challenges-heading">{t('challengesHeading')}</h2>
+        <ul>
+          <li>{t('challengesHow', { count: rules.challengesPerWeek })}</li>
+          <li>{t('challengesClaim')}</li>
+          {rules.challengeBonusPacks > 0 && <li>{t('challengesBonus', { packs: rules.challengeBonusPacks })}</li>}
         </ul>
       </section>
 

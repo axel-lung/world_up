@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, isNull, lte, max, sql } from 'drizzle-orm';
 import { cache } from 'react';
 import { type Database, db, type Transaction } from '@/db';
-import { cards, collections, gameRules, marketPrices, marketRules, rarityOdds, resaleValues, streakRewards } from '@/db/schema';
+import { cards, collections, fusionCosts, gameRules, marketPrices, marketRules, rarityOdds, resaleValues, streakRewards } from '@/db/schema';
 import { themeEmblem } from '@/lib/collection-theme';
 import { RARITIES, type Rarity } from '@/lib/rarity';
 import type { OddsSet } from './draw';
@@ -19,8 +19,11 @@ export type RepairRules = Pick<GameRules, 'streakRepairCoinsPerDay' | 'streakRep
 /** Unlocking a card on site: the distance, the position's accuracy and the visits a day, edited apart. */
 export type VisitRules = Pick<GameRules, 'visitRadiusMetres' | 'visitMaxAccuracyMetres' | 'visitsPerDay'>;
 
+/** The weekly challenges: how many a week, and the bonus packs for claiming them all. */
+export type ChallengeRules = Pick<GameRules, 'challengesPerWeek' | 'challengeBonusPacks'>;
+
 /** The pack rules, which /admin/rules edits together. */
-export type PackRules = Omit<GameRules, keyof RepairRules | keyof VisitRules>;
+export type PackRules = Omit<GameRules, keyof RepairRules | keyof VisitRules | keyof ChallengeRules>;
 
 /**
  * An active collection by its slug (the [collection] segment of the game's
@@ -50,6 +53,8 @@ export async function getGameRules(executor: Executor, collectionId: number): Pr
       visitRadiusMetres: gameRules.visitRadiusMetres,
       visitMaxAccuracyMetres: gameRules.visitMaxAccuracyMetres,
       visitsPerDay: gameRules.visitsPerDay,
+      challengesPerWeek: gameRules.challengesPerWeek,
+      challengeBonusPacks: gameRules.challengeBonusPacks,
     })
     .from(gameRules)
     .where(eq(gameRules.collectionId, collectionId));
@@ -104,6 +109,15 @@ export async function getResaleValues(executor: Executor, collectionId: number):
   const values = Object.fromEntries(RARITIES.map((rarity) => [rarity, 0])) as Record<Rarity, number>;
   for (const row of rows) values[row.rarity] = row.coins;
   return values;
+}
+
+/** Spare copies of each rarity that make one card of the rarity above; null where it can't be fused. */
+export async function getFusionCosts(executor: Executor, collectionId: number): Promise<Record<Rarity, number | null>> {
+  const rows = await executor.select().from(fusionCosts).where(eq(fusionCosts.collectionId, collectionId));
+  const costs = Object.fromEntries(RARITIES.map((rarity) => [rarity, null])) as Record<Rarity, number | null>;
+  // Nothing is above the rarest
+  for (const row of rows) if (row.rarity !== RARITIES[0]) costs[row.rarity] = row.copies;
+  return costs;
 }
 
 /** Visible cards of each rarity: what a pack can draw from. */

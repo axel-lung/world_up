@@ -25,7 +25,7 @@ export const OPENINGS_PER_MINUTE = 20;
  * The reserve row, created with the signup packs on the player's first visit;
  * a reserve that starts below its maximum will be worth a notice once full.
  */
-async function ensureReserve(executor: Executor, userId: string, collectionId: number, rules: GameRules, now: Date) {
+export async function ensureReserve(executor: Executor, userId: string, collectionId: number, rules: GameRules, now: Date) {
   await executor
     .insert(packState)
     .values({

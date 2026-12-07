@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Check, Coins, MapPin, PackageOpen, SlidersHorizontal, X } from 'lucide-react';
+import { Check, Coins, Combine, MapPin, PackageOpen, SlidersHorizontal, X } from 'lucide-react';
 import Form from 'next/form';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
@@ -366,6 +366,14 @@ export async function CollectionGrid({
           </Button>
           <span className={styles.muted}>{t('resellHint')}</span>
         </form>
+      )}
+
+      {resale && (
+        <div className={styles.actions}>
+          <ButtonLink href={gamePath(collection.slug).fusion} variant="ghost" icon={<Combine aria-hidden />}>
+            {tGame('todoFusion')}
+          </ButtonLink>
+        </div>
       )}
 
       {cards.length === 0 ? (

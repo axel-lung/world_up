@@ -204,6 +204,8 @@ Les tables de jeu portent un `collection_id` dès la version 1, pour accueillir 
 | `user_cards` | joueur, carte, quantité, première obtention | Une ligne par carte possédée |
 | `wishlist_items` | joueur, collection, carte, date d'ajout | La liste de souhaits ; une carte obtenue en sort |
 | `card_visits` | joueur, collection, carte, date et heure de la visite | Les monuments débloqués sur place, un par carte et par joueur ; jamais la position |
+| `fusion_costs`, `fusions` | collection, rareté, doublons par fusion ; joueur, rareté donnée, carte obtenue, nouvelle, exemplaires donnés, clé d'idempotence, date | Coûts réglables dans `/admin/rules` ; historique des fusions |
+| `challenges`, `weekly_challenges`, `challenge_claims` | type, seuil, rareté, pièces, actif ; semaine, position et conditions copiées ; joueur, semaine, position, date | Catalogue des défis, tirage de la semaine, défis réclamés |
 | `coin_ledger` | joueur, montant (+/-), motif, référence, date | Registre jamais modifié ; solde = somme |
 | `rarity_odds` | collection, rareté, probabilité, valable à partir du | Historique publié sur la page Probabilités |
 | `subscriptions` | joueur, identifiant Stripe, statut, fin de période, résiliation demandée | Mise à jour par les webhooks Stripe |
@@ -272,7 +274,7 @@ Toute la logique de jeu s'exécute sur le serveur : le navigateur affiche, il ne
 
 **Monnaie virtuelle**
 
-- Gains : ouverture d'un paquet gratuit (paramétrable), revente rapide d'un doublon (montant par rareté, paramétrable), succès, ventes aux enchères. Qu'un paquet payant rapporte aussi des pièces reviendrait à vendre de la monnaie virtuelle : à trancher avec l'avocat avant le lot 4.
+- Gains : ouverture d'un paquet gratuit (paramétrable), revente rapide d'un doublon (montant par rareté, paramétrable), succès, défis de la semaine, ventes aux enchères. Qu'un paquet payant rapporte aussi des pièces reviendrait à vendre de la monnaie virtuelle : à trancher avec l'avocat avant le lot 4.
 - Dépenses : les enchères (leur commission sort du jeu) et la réparation de la série de jours (ses pièces sortent du jeu).
 - Chaque mouvement est une ligne du registre ; le solde ne peut pas devenir négatif.
 - Aucun achat, aucun retrait, aucun transfert hors du jeu : les pièces ne passent d'un joueur à un autre que par les enchères.
@@ -291,6 +293,21 @@ Toute la logique de jeu s'exécute sur le serveur : le navigateur affiche, il ne
 - La page de la liste (`/c/heritage/wishlist`) dit où trouver chaque carte : les ventes en cours et leur prix le plus bas, les amis qui l'ont (un lien propose l'échange). Le marché a un filtre « Ma liste de souhaits », l'accueil compte les cartes de la liste en vente.
 - La mise en vente d'une carte prévient les joueurs qui la souhaitent (ni le vendeur, ni un joueur banni), une fois par jour et par carte au plus.
 - Les amis voient la liste l'un de l'autre : la collection d'un ami compte ses souhaits que l'on possède, et la composition d'un échange place en premier, d'un cœur, les cartes que l'autre côté souhaite. La politique de confidentialité le dit ; l'export du compte contient la liste.
+
+**Fusion des doublons** (décidée le 07/12/2026)
+
+- Le joueur fusionne des doublons d'une même rareté : ils deviennent une carte de la rareté au-dessus, tirée au hasard (`crypto.randomInt`) parmi les cartes visibles de cette rareté qui lui manquent, ou parmi toutes s'il les a toutes. Aucune fusion depuis les Légendaires.
+- Coûts par défaut : 5 doublons pour les Communes, Peu communes, Rares et Super rares, 10 pour les Ultra rares ; des lignes en base, réglables dans le back-office (0 ferme une rareté) et publiées sur `/rules`.
+- Le joueur garde toujours un exemplaire de chaque carte, et les exemplaires promis dans un échange ou une vente. La fusion prend d'abord les cartes dont il a le plus d'exemplaires.
+- Une seule transaction, sous le verrou des cartes du joueur ; une clé d'idempotence fait qu'un double envoi ne fusionne qu'une fois. La carte obtenue quitte la liste de souhaits et compte pour les succès. Aucune pièce n'est gagnée ni dépensée.
+- Page `/c/heritage/fusion`, depuis l'onglet Doublons de la collection et « À faire » sur l'accueil ; l'export du compte contient les fusions.
+
+**Défis de la semaine** (décidés le 07/12/2026)
+
+- Chaque lundi (heure de Paris), 3 défis sont tirés au hasard parmi les défis actifs d'un catalogue en base, les mêmes pour tous les joueurs, de types différents tant que le catalogue le permet : ouvrir des paquets, jouer plusieurs jours, obtenir de nouvelles cartes, tirer des cartes d'une rareté ou plus rares, revendre des doublons, fusionner, conclure des échanges, visiter des monuments sur place. Les conditions du tirage sont copiées : modifier le catalogue ne change pas la semaine en cours.
+- La progression est calculée à la lecture à partir de ce que le joueur a fait du lundi au dimanche. Un défi réussi se réclame (bouton « Réclamer ») pour ses pièces, cette semaine ou la suivante, une seule fois. Réclamer tous les défis de la semaine ajoute un paquet bonus à la réserve, même au-delà du maximum.
+- Nombre de défis par semaine, paquets bonus, seuils, pièces et défis actifs sont réglables dans le back-office et publiés sur `/rules`. Le défi des visites sur place est inactif au départ.
+- Page `/c/heritage/challenges`, depuis la vignette « Défis » du menu de l'accueil (famille « Jouer », à la place de « Classement », qui reste dans les chiffres de l'accueil et parmi les pastilles) et « À faire ».
 
 **Anti-abus**
 
@@ -408,6 +425,8 @@ Le design system « World Up v2 » (socle Organic, crème et terracotta, Caprasi
 | `/c/heritage/collection` | Collection et filtres | Connecté |
 | `/c/heritage/map` | Carte des monuments (par département, puis les épingles) | Connecté |
 | `/c/heritage/wishlist` | Liste de souhaits | Connecté |
+| `/c/heritage/fusion` | Fusion des doublons | Connecté |
+| `/c/heritage/challenges` | Défis de la semaine | Connecté |
 | `/c/heritage/series/[slug]` | Série | Connecté |
 | `/c/heritage/cards/[slug]` | Fiche carte | Public, référencée par Google |
 | `/c/heritage/friends/[pseudo]` | Collection d'un ami | Amis seulement |

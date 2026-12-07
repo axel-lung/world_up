@@ -588,7 +588,9 @@
         "announcementPublish": "Annonce publiée",
         "announcementEnd": "Annonce retirée",
         "betaInvite": "Testeurs ajoutés à la bêta",
-        "betaDelete": "Testeur de la bêta effacé"
+        "betaDelete": "Testeur de la bêta effacé",
+        "fusionUpdate": "Coûts de fusion changés",
+        "challengesUpdate": "Catalogue des défis changé"
       },
       "empty": "Aucune action pour l'instant.",
       "deletedAdmin": "compte supprimé",
@@ -657,7 +659,9 @@
         "streakRepairMaxCoins": "Réparation : prix maximum",
         "visitRadiusMetres": "Visites : distance de déblocage (m)",
         "visitMaxAccuracyMetres": "Visites : précision exigée (m)",
-        "visitsPerDay": "Visites : monuments par jour"
+        "visitsPerDay": "Visites : monuments par jour",
+        "challengesPerWeek": "Défis par semaine",
+        "challengeBonusPacks": "Paquets bonus pour tous les défis"
       },
       "saveRules": "Enregistrer les règles",
       "streakHeading": "Série de jours",
@@ -700,7 +704,19 @@
       },
       "visitsHeading": "Visites sur place",
       "visitsIntro": "« Je suis ici » débloque la carte d’un monument à moins de cette distance, à partir d’une position connue à cette précision ou mieux, et au plus tant de monuments par jour (à l’heure de Paris). Pour un point approximatif, la distance s’élargit jusqu’à {max, number} m ; une visite qui suivrait la précédente à plus de {speed, number} km/h attend. Ces deux limites sont fixées dans le code.",
-      "saveVisits": "Enregistrer les visites"
+      "saveVisits": "Enregistrer les visites",
+      "challengesHeading": "Défis de la semaine",
+      "challengesIntro": "Chaque lundi, autant de défis sont tirés parmi les défis actifs, les mêmes pour tous les joueurs, de types différents tant que le catalogue le permet. Un changement du catalogue vaut pour les semaines suivantes : la semaine en cours garde ses défis. Chaque ligne : seuil, pièces, actif.",
+      "saveChallengeRules": "Enregistrer les règles des défis",
+      "challenge": "Défi",
+      "challengeThreshold": "Seuil",
+      "challengeReward": "Pièces",
+      "challengeActive": "Actif",
+      "saveChallenges": "Enregistrer le catalogue",
+      "fusionHeading": "Fusion des doublons",
+      "fusionIntro": "Le nombre de doublons d'une rareté qu'une fusion transforme en une carte de la rareté au-dessus, tirée parmi celles qui manquent au joueur. 0 ferme la fusion de cette rareté.",
+      "fusionOf": "{from} → {to}",
+      "saveFusion": "Enregistrer les coûts de fusion"
     },
     "announcements": {
       "title": "Annonces",
@@ -980,7 +996,7 @@
     },
     "collected": {
       "title": "Les données collectées",
-      "body": "<ul><li>À l'inscription : votre adresse e-mail, votre pseudo, votre date de naissance, votre mot de passe (enregistré sous une forme hachée, jamais en clair), et la version des conditions d'utilisation que vous avez acceptée, avec sa date.</li><li>Si vous vous connectez avec Google : l'adresse e-mail de votre compte Google et l'identifiant que Google lui donne. Sur le site, nous ne demandons à Google ni votre nom ni votre photo ; dans l'application Android, Google les joint d'office à sa réponse, et nous ne les gardons pas. Nous ne gardons aucun des jetons de Google.</li><li>En jouant : vos paquets, vos cartes, vos pièces, vos succès, votre série de jours, votre liste de souhaits et les dates de vos ouvertures de paquets.</li><li>Si vous débloquez une carte sur place : la carte, avec la date et l’heure de la visite. Jamais votre position.</li><li>Si vous ajoutez des amis : la liste de vos amis et des demandes envoyées ou reçues.</li><li>Si vous échangez des cartes : vos offres d'échange, les cartes proposées et les réponses.</li><li>Si vous utilisez le marché : vos ventes, vos mises et leurs montants.</li><li>Les notifications du jeu (une demande d'ami, par exemple), gardées 90 jours.</li><li>Si vous activez les notifications sur un appareil : l'adresse que le service de notifications de votre navigateur donne à cet appareil, et les clés qui chiffrent nos messages ; dans l'application Android, l'identifiant que Firebase Cloud Messaging, le service de notifications de Google, donne à votre téléphone. Ni votre adresse IP, ni votre navigateur.</li><li>Si vous signalez un problème sur une carte : votre message.</li><li>Si vous vous inscrivez à la bêta fermée de l'application Android : l'adresse e-mail de votre compte Google, sans lien avec votre compte World Up.</li><li>Si votre compte est suspendu : la date et le motif de la suspension.</li><li>Pour la sécurité de votre compte : vos sessions de connexion et la date de votre dernière visite.</li></ul><p>Sur la carte des monuments, « Autour de moi » demande votre position à votre appareil : elle sert, dans votre navigateur seulement, à centrer la carte et à mesurer les distances, et ne nous est pas transmise. « Je suis ici » nous l'envoie une seule fois, quand vous le touchez : le serveur vérifie que vous êtes devant le monument, puis l'oublie. Elle n'est ni enregistrée ni écrite dans nos journaux ; seule la visite l'est. « Itinéraire » ouvre l'application de cartes de votre appareil, qui reçoit la position du monument, pas la vôtre.</p><p>Votre adresse IP sert seulement, en mémoire, à limiter les tentatives de connexion : elle n'est pas enregistrée avec votre compte. Nous ne collectons ni votre nom, ni votre adresse postale, et aucun suivi publicitaire.</p>"
+      "body": "<ul><li>À l'inscription : votre adresse e-mail, votre pseudo, votre date de naissance, votre mot de passe (enregistré sous une forme hachée, jamais en clair), et la version des conditions d'utilisation que vous avez acceptée, avec sa date.</li><li>Si vous vous connectez avec Google : l'adresse e-mail de votre compte Google et l'identifiant que Google lui donne. Sur le site, nous ne demandons à Google ni votre nom ni votre photo ; dans l'application Android, Google les joint d'office à sa réponse, et nous ne les gardons pas. Nous ne gardons aucun des jetons de Google.</li><li>En jouant : vos paquets, vos cartes, vos pièces, vos succès, votre série de jours, votre liste de souhaits, vos fusions de doublons, les défis de la semaine que vous avez réclamés et les dates de vos ouvertures de paquets.</li><li>Si vous débloquez une carte sur place : la carte, avec la date et l’heure de la visite. Jamais votre position.</li><li>Si vous ajoutez des amis : la liste de vos amis et des demandes envoyées ou reçues.</li><li>Si vous échangez des cartes : vos offres d'échange, les cartes proposées et les réponses.</li><li>Si vous utilisez le marché : vos ventes, vos mises et leurs montants.</li><li>Les notifications du jeu (une demande d'ami, par exemple), gardées 90 jours.</li><li>Si vous activez les notifications sur un appareil : l'adresse que le service de notifications de votre navigateur donne à cet appareil, et les clés qui chiffrent nos messages ; dans l'application Android, l'identifiant que Firebase Cloud Messaging, le service de notifications de Google, donne à votre téléphone. Ni votre adresse IP, ni votre navigateur.</li><li>Si vous signalez un problème sur une carte : votre message.</li><li>Si vous vous inscrivez à la bêta fermée de l'application Android : l'adresse e-mail de votre compte Google, sans lien avec votre compte World Up.</li><li>Si votre compte est suspendu : la date et le motif de la suspension.</li><li>Pour la sécurité de votre compte : vos sessions de connexion et la date de votre dernière visite.</li></ul><p>Sur la carte des monuments, « Autour de moi » demande votre position à votre appareil : elle sert, dans votre navigateur seulement, à centrer la carte et à mesurer les distances, et ne nous est pas transmise. « Je suis ici » nous l'envoie une seule fois, quand vous le touchez : le serveur vérifie que vous êtes devant le monument, puis l'oublie. Elle n'est ni enregistrée ni écrite dans nos journaux ; seule la visite l'est. « Itinéraire » ouvre l'application de cartes de votre appareil, qui reçoit la position du monument, pas la vôtre.</p><p>Votre adresse IP sert seulement, en mémoire, à limiter les tentatives de connexion : elle n'est pas enregistrée avec votre compte. Nous ne collectons ni votre nom, ni votre adresse postale, et aucun suivi publicitaire.</p>"
     },
     "purposes": {
       "title": "Pourquoi, et sur quelle base",
@@ -1109,7 +1125,11 @@
       "wishOwned": "Vous avez déjà cette carte : elle ne va pas dans votre liste de souhaits.",
       "wishFull": "Votre liste de souhaits est pleine : retirez-en une carte pour en ajouter une autre.",
       "wishUnavailable": "Cette carte n'est plus disponible.",
-      "server": "L'ouverture n'a pas abouti. Réessayez dans un instant."
+      "server": "L'ouverture n'a pas abouti. Réessayez dans un instant.",
+      "fusionClosed": "Cette rareté ne se fusionne pas pour le moment.",
+      "notEnoughDuplicates": "Vous n'avez pas assez de doublons de cette rareté pour une fusion.",
+      "challengeNotDone": "Ce défi n'est pas encore réussi.",
+      "challengeOver": "Ce défi ne peut plus être réclamé : un défi réussi se réclame jusqu'à la fin de la semaine suivante."
     },
     "stats": {
       "cards": "{count, plural, one {carte} other {cartes}}",
@@ -1151,8 +1171,16 @@
       "odds": "Chances",
       "credits": "Crédits",
       "toResell": "{count, plural, one {# à revendre} other {# à revendre}}",
-      "waiting": "{count, plural, one {# en attente de votre réponse} other {# en attente de votre réponse}}"
-    }
+      "waiting": "{count, plural, one {# en attente de votre réponse} other {# en attente de votre réponse}}",
+      "challenges": "Défis",
+      "fusion": "Fusion",
+      "toClaim": "{count, plural, one {# à réclamer} other {# à réclamer}}"
+    },
+    "todoChallenges": "{count, plural, one {# défi réussi à réclamer} other {# défis réussis à réclamer}}",
+    "todoChallengesWeek": "Défis de la semaine : {done} sur {total}",
+    "todoChallengesMeta": "Se renouvellent {when}",
+    "todoFusion": "Fusionnez vos doublons",
+    "todoFusionMeta": "Une carte plus rare, parmi celles qui vous manquent"
   },
   "Achievements": {
     "packs_opened": "{count, plural, one {Ouvrir votre premier paquet} other {Ouvrir # paquets}}",
@@ -1753,7 +1781,7 @@
     "visitsTravel": "Entre deux visites, il faut le temps du trajet : une visite qui suivrait la précédente plus vite qu’un avion attend un peu.",
     "visitsPrivate": "Votre position sert seulement à cette vérification : elle n’est pas enregistrée. Vos amis voient combien de monuments vous avez visités, jamais lesquels.",
     "coinsHeading": "Les pièces",
-    "coinsIntro": "{opening, plural, =0 {Vous gagnez des pièces} one {Chaque paquet ouvert vous rapporte # pièce. Vous en gagnez aussi} other {Chaque paquet ouvert vous rapporte # pièces. Vous en gagnez aussi}} en revendant vos doublons (vous gardez toujours un exemplaire de chaque carte) et en obtenant des succès. Un doublon rapporte selon sa rareté :",
+    "coinsIntro": "{opening, plural, =0 {Vous gagnez des pièces} one {Chaque paquet ouvert vous rapporte # pièce. Vous en gagnez aussi} other {Chaque paquet ouvert vous rapporte # pièces. Vous en gagnez aussi}} en revendant vos doublons (vous gardez toujours un exemplaire de chaque carte) en obtenant des succès et en réussissant les défis de la semaine. Un doublon rapporte selon sa rareté :",
     "resaleCaption": "Pièces par doublon revendu",
     "rarity": "Rareté",
     "resaleValue": "Un doublon revendu",
@@ -1779,7 +1807,19 @@
     "durations": "{list} heures",
     "leaderboardHeading": "Le classement",
     "leaderboardRule": "Le <link>classement</link> compte vos cartes différentes. À égalité, le plus de Légendaires passe devant, puis le plus d'Ultra rares, et ainsi de suite.",
-    "serverDecides": "Le serveur décide de tout : contenu des paquets, minuteurs et soldes. Votre navigateur ne fait que les afficher."
+    "serverDecides": "Le serveur décide de tout : contenu des paquets, minuteurs et soldes. Votre navigateur ne fait que les afficher.",
+    "fusionHeading": "Fusion des doublons",
+    "fusionHow": "Vous pouvez fusionner des doublons d'une même rareté : ils deviennent une carte de la rareté au-dessus, tirée au hasard parmi les cartes de cette rareté qui vous manquent, ou parmi toutes si vous les avez toutes.",
+    "fusionKeeps": "Vous gardez toujours un exemplaire de chaque carte, ainsi que les cartes promises dans un échange ou une vente. La fusion prend d'abord les cartes dont vous avez le plus d'exemplaires.",
+    "fusionCaption": "Doublons nécessaires pour une fusion, par rareté",
+    "fusionGiven": "Doublons donnés",
+    "fusionObtained": "Carte obtenue",
+    "fusionCopies": "{copies} {rarity}",
+    "fusionCard": "1 carte {rarity}",
+    "challengesHeading": "Défis de la semaine",
+    "challengesHow": "Chaque lundi, {count, plural, one {un défi est tiré} other {# défis sont tirés}} au hasard, les mêmes pour tous les joueurs : ouvrir des paquets, obtenir de nouvelles cartes, fusionner des doublons… Ce que vous faites du lundi au dimanche (heure de Paris) compte.",
+    "challengesClaim": "Un défi réussi rapporte ses pièces quand vous le réclamez, jusqu'à la fin de la semaine suivante.",
+    "challengesBonus": "Réclamer tous les défis de la semaine ajoute {packs, plural, one {# paquet bonus} other {# paquets bonus}} à votre réserve, même au-delà du maximum."
   },
   "Market": {
     "title": "Marché",
@@ -1927,6 +1967,50 @@
     "errors": {
       "invalid": "Cette adresse e-mail n'est pas valide.",
       "tooMany": "Trop d'inscriptions depuis votre connexion. Réessayez dans une heure."
+    }
+  },
+  "Fusion": {
+    "title": "Fusion",
+    "heading": "Fusion des doublons",
+    "intro": "Fusionnez des doublons d'une même rareté : ils donnent une carte de la rareté au-dessus, tirée au hasard parmi celles qui vous manquent.",
+    "keeps": "Vous gardez toujours un exemplaire de chaque carte, et celles promises dans un échange ou une vente. La fusion prend d'abord les cartes dont vous avez le plus d'exemplaires.",
+    "cost": "{cost} doublons {from} → 1 carte {to}",
+    "spare": "{spare, plural, =0 {Aucun doublon} one {# doublon} other {# doublons}} sur {cost}",
+    "lacking": "{lacking, plural, =0 {Vous avez toutes les cartes {to} : la fusion donnera un exemplaire de plus} one {Il vous manque # carte {to}} other {Il vous manque # cartes {to}}}",
+    "submit": "Fusionner",
+    "submitLabel": "Fusionner {cost} doublons {from} en une carte {to}",
+    "resultHeading": "Votre fusion",
+    "resultNew": "Nouvelle carte !",
+    "resultWished": "Souhait exaucé !",
+    "resultCopy": "Un exemplaire de plus",
+    "seeCard": "Voir la carte",
+    "none": "Aucune fusion n'est ouverte pour le moment.",
+    "seeDuplicates": "Voir mes doublons",
+    "link": "Fusionner des doublons"
+  },
+  "Challenges": {
+    "title": "Défis de la semaine",
+    "intro": "Les mêmes défis pour tous les joueurs, renouvelés chaque lundi. Un défi réussi se réclame jusqu'à la fin de la semaine suivante.",
+    "endsIn": "Nouveaux défis {when}",
+    "none": "Pas de défi cette semaine.",
+    "claim": "Réclamer",
+    "claimLabel": "Réclamer {coins, plural, one {# pièce} other {# pièces}} pour « {title} »",
+    "claimed": "Réclamé",
+    "bonus": "Réclamez les {count, plural, one {# défis} other {# défis}} : +{packs, plural, one {# paquet bonus} other {# paquets bonus}}",
+    "bonusClaimed": "{packs, plural, one {Paquet bonus obtenu} other {Paquets bonus obtenus}}",
+    "previousHeading": "Semaine dernière",
+    "previousIntro": "Ces défis réussis peuvent encore être réclamés jusqu'à dimanche.",
+    "claimedToast": "+{coins, plural, one {# pièce} other {# pièces}}",
+    "claimedBonusToast": "+{coins, plural, one {# pièce} other {# pièces}} et {packs, plural, one {# paquet bonus} other {# paquets bonus}} !",
+    "kinds": {
+      "packs_opened": "{count, plural, one {Ouvrir un paquet} other {Ouvrir # paquets}}",
+      "days_played": "{count, plural, one {Ouvrir un paquet un jour} other {Ouvrir un paquet # jours différents}}",
+      "new_cards": "{count, plural, one {Obtenir une nouvelle carte} other {Obtenir # nouvelles cartes}}",
+      "rarity_drawn": "{count, plural, one {Tirer une carte {rarity} ou plus rare} other {Tirer # cartes {rarity} ou plus rares}}",
+      "duplicates_resold": "{count, plural, one {Revendre un doublon} other {Revendre # doublons}}",
+      "fusions": "{count, plural, one {Faire une fusion} other {Faire # fusions}}",
+      "trades_completed": "{count, plural, one {Conclure un échange avec un ami} other {Conclure # échanges avec des amis}}",
+      "visits": "{count, plural, one {Visiter un monument sur place} other {Visiter # monuments sur place}}"
     }
   }
 }

@@ -20,6 +20,8 @@ const ACTION_LABELS = {
   'market.update': 'marketUpdate',
   'prices.update': 'pricesUpdate',
   'streak.update': 'streakUpdate',
+  'fusion.update': 'fusionUpdate',
+  'challenges.update': 'challengesUpdate',
   'auction.cancel': 'auctionCancel',
   'user.ban': 'userBan',
   'user.unban': 'userUnban',
@@ -40,6 +42,8 @@ const RULE_FIELDS = [
   'visitRadiusMetres',
   'visitMaxAccuracyMetres',
   'visitsPerDay',
+  'challengesPerWeek',
+  'challengeBonusPacks',
   'tradesEnabled',
   'auctionsEnabled',
   'tradeExpiryHours',
@@ -88,11 +92,13 @@ export async function AuditTable({ rows, showTarget = true }: { rows: AuditRow[]
       auctions?: number;
       count?: number;
     };
-    if (['rules.update', 'resale.update', 'market.update', 'prices.update'].includes(row.action)) {
+    if (['rules.update', 'resale.update', 'market.update', 'prices.update', 'fusion.update', 'challenges.update'].includes(row.action)) {
       const label =
         row.action === 'rules.update' || row.action === 'market.update'
           ? (key: string) => (RULE_FIELDS.includes(key as 'maxReserve') ? t(`rules.fields.${key as 'maxReserve'}`) : key)
-          : rarity;
+          : row.action === 'challenges.update'
+            ? (key: string) => key
+            : rarity;
       return changes((details.from ?? {}) as Record<string, unknown>, (details.to ?? {}) as Record<string, unknown>, label);
     }
     if (row.action === 'streak.update') {

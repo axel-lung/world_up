@@ -1,0 +1,84 @@
+/* The fusion page: one column, phone or not, like the packs page */
+main.page {
+  max-width: 560px;
+}
+
+/* The card a fusion gave, on top */
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.resultTag {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 18px;
+  color: var(--color-heading);
+}
+
+.resultTag[data-new] {
+  color: var(--color-accent-strong);
+}
+
+.resultCard {
+  width: min(320px, 80vw);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .resultCard {
+    animation: rise 0.5s ease-out both;
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.96);
+    }
+  }
+}
+
+/* One block of stone a rarity */
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.option[data-ready] {
+  border-color: var(--color-moss-edge);
+}
+
+.recipe {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.arrow {
+  width: 18px;
+  height: 18px;
+  color: var(--color-text-muted);
+}
+
+.lacking {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}

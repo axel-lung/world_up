@@ -1,10 +1,12 @@
-import { desc, eq, or, sql } from 'drizzle-orm';
+import { and, desc, eq, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { type Database, db, type Transaction } from '@/db';
 import {
   auctions,
   auditLog,
   cards,
+  challenges,
+  fusionCosts,
   gameRules,
   marketPrices,
   marketRules,
@@ -17,8 +19,11 @@ import {
 import { RARITIES, type Rarity } from '@/lib/rarity';
 import { auctionState } from './auctions';
 import { type OddsSet, validOdds } from './draw';
+import { type CatalogEntry, getChallengeCatalog } from './challenges';
 import {
+  type ChallengeRules,
   type GameRules,
+  getFusionCosts,
   getGameRules,
   getMarketPrices,
   getMarketRules,
@@ -52,7 +57,7 @@ export async function updateGameRules(
   database: Database,
   adminId: string,
   collectionId: number,
-  rules: PackRules | RepairRules | VisitRules,
+  rules: PackRules | RepairRules | VisitRules | ChallengeRules,
 ): Promise<void> {
   await database.transaction(async (tx) => {
     await tx.execute(sql`SELECT 1 FROM ${gameRules} WHERE ${gameRules.collectionId} = ${collectionId} FOR UPDATE`);
@@ -85,6 +90,60 @@ export async function updateResaleValues(
         set: { coins: sql.raw('excluded."coins"') },
       });
     await audit(tx, adminId, 'resale.update', collectionId, { from: before, to: values });
+  });
+}
+
+/** What a fusion of each rarity takes; 0 closes the rarity's fusion. */
+export async function updateFusionCosts(
+  database: Database,
+  adminId: string,
+  collectionId: number,
+  costs: Record<Rarity, number>,
+): Promise<void> {
+  await database.transaction(async (tx) => {
+    await tx.execute(sql`SELECT 1 FROM ${gameRules} WHERE ${gameRules.collectionId} = ${collectionId} FOR UPDATE`);
+    const stored = await getFusionCosts(tx, collectionId);
+    const before = Object.fromEntries(RARITIES.map((rarity) => [rarity, stored[rarity] ?? 0])) as Record<Rarity, number>;
+    // Nothing is above the rarest
+    const after = { ...costs, [RARITIES[0]]: 0 };
+    if (RARITIES.every((rarity) => before[rarity] === after[rarity])) throw new RulesError('unchanged');
+    await tx.delete(fusionCosts).where(eq(fusionCosts.collectionId, collectionId));
+    const rows = RARITIES.filter((rarity) => after[rarity] > 0).map((rarity) => ({ collectionId, rarity, copies: after[rarity] }));
+    if (rows.length > 0) await tx.insert(fusionCosts).values(rows);
+    await audit(tx, adminId, 'fusion.update', collectionId, { from: before, to: after });
+  });
+}
+
+/** The challenge catalogue's thresholds, coins and switches; the running week keeps its own terms. */
+export async function updateChallenges(
+  database: Database,
+  adminId: string,
+  collectionId: number,
+  changes: Pick<CatalogEntry, 'id' | 'threshold' | 'rewardCoins' | 'active'>[],
+): Promise<void> {
+  // "15 · 50 · on", one per challenge code, for the journal
+  const summary = (entry: Pick<CatalogEntry, 'threshold' | 'rewardCoins' | 'active'>) =>
+    `${entry.threshold} · ${entry.rewardCoins} · ${entry.active ? 'on' : 'off'}`;
+  await database.transaction(async (tx) => {
+    await tx.execute(sql`SELECT 1 FROM ${gameRules} WHERE ${gameRules.collectionId} = ${collectionId} FOR UPDATE`);
+    const catalog = new Map((await getChallengeCatalog(tx, collectionId)).map((entry) => [entry.id, entry]));
+    const changed = changes.filter((change) => {
+      const before = catalog.get(change.id);
+      return before && summary(before) !== summary(change);
+    });
+    if (changed.length === 0) throw new RulesError('unchanged');
+    const from: Record<string, string> = {};
+    const to: Record<string, string> = {};
+    for (const change of changed) {
+      const before = catalog.get(change.id)!;
+      await tx
+        .update(challenges)
+        .set({ threshold: change.threshold, rewardCoins: change.rewardCoins, active: change.active })
+        .where(and(eq(challenges.id, change.id), eq(challenges.collectionId, collectionId)));
+      from[before.code] = summary(before);
+      to[before.code] = summary(change);
+    }
+    await audit(tx, adminId, 'challenges.update', collectionId, { from, to });
   });
 }
 

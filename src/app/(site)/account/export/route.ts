@@ -7,6 +7,8 @@ import { coinBalance, playerLedger } from '@/lib/game/coins';
 import { playerCards } from '@/lib/game/collection';
 import { playerAuctions } from '@/lib/game/market';
 import { playerOpenings } from '@/lib/game/packs';
+import { playerChallengeClaims } from '@/lib/game/challenges';
+import { playerFusions } from '@/lib/game/fusions';
 import { playerTrades } from '@/lib/game/trades';
 import { playerVisits } from '@/lib/game/visits';
 import { playerWishlist } from '@/lib/game/wishlist';
@@ -54,6 +56,8 @@ export async function GET(request: Request) {
     auctions,
     notifications,
     pushDevices,
+    fusions,
+    challenges,
   ] = await Promise.all([
     playerReports(userId),
     db
@@ -83,6 +87,8 @@ export async function GET(request: Request) {
     playerAuctions(userId),
     playerNotifications(userId),
     playerPushDevices(userId),
+    playerFusions(userId),
+    playerChallengeClaims(userId),
   ]);
 
   const body = JSON.stringify(
@@ -99,6 +105,8 @@ export async function GET(request: Request) {
         visits,
         coins: { balance: coins, ledger },
         achievements: obtained,
+        fusions,
+        challenges,
       },
       social: { friends, trades, auctions },
       notifications,

@@ -8,6 +8,8 @@ import { DEFAULT_COLLECTION_SLUG } from '@/lib/collections';
 import {
   publishOdds,
   RulesError,
+  updateChallenges,
+  updateFusionCosts,
   updateGameRules,
   updateMarketPrices,
   updateMarketRules,
@@ -189,4 +191,55 @@ export async function saveMarketPrices(_: RulesState, form: FormData): Promise<R
     RARITIES.map((rarity) => [rarity, { min: input.data[`${rarity}Min`], max: input.data[`${rarity}Max`] }]),
   ) as Record<Rarity, { min: number; max: number }>;
   return run((collectionId, adminId) => updateMarketPrices(db, adminId, collectionId, prices));
+}
+
+const challengeRulesSchema = z.object({
+  challengesPerWeek: count(0, 10),
+  challengeBonusPacks: count(0, 20),
+});
+
+/** The weekly challenges: how many a week, and the bonus packs for claiming them all. */
+export async function saveChallengeRules(_: RulesState, form: FormData): Promise<RulesState> {
+  await requireAdmin();
+  const input = challengeRulesSchema.safeParse(Object.fromEntries(form));
+  if (!input.success) return { error: 'invalid' };
+  return run((collectionId, adminId) => updateGameRules(db, adminId, collectionId, input.data));
+}
+
+// Every rarity but the rarest, which has nothing above it; 0 closes a rarity's fusion
+const FUSIBLE = RARITIES.slice(1);
+const fusionSchema = z.object(
+  Object.fromEntries(FUSIBLE.map((rarity) => [rarity, count(0, 1000)])) as Record<Rarity, ReturnType<typeof count>>,
+);
+
+export async function saveFusionCosts(_: RulesState, form: FormData): Promise<RulesState> {
+  await requireAdmin();
+  const input = fusionSchema.safeParse(Object.fromEntries(form));
+  if (!input.success) return { error: 'invalid' };
+  const costs = { ...input.data, [RARITIES[0]]: 0 } as Record<Rarity, number>;
+  return run((collectionId, adminId) => updateFusionCosts(db, adminId, collectionId, costs));
+}
+
+// One row per challenge of the catalogue: "threshold-12", "reward-12", "active-12"
+const challengeRow = z.object({
+  id: z.coerce.number().int().positive(),
+  threshold: count(1, 100_000),
+  rewardCoins: count(0, 100_000),
+  active: z.boolean(),
+});
+
+export async function saveChallenges(_: RulesState, form: FormData): Promise<RulesState> {
+  await requireAdmin();
+  const ids = form.getAll('id').map(String);
+  const rows = ids.map((id) =>
+    challengeRow.safeParse({
+      id,
+      threshold: form.get(`threshold-${id}`),
+      rewardCoins: form.get(`reward-${id}`),
+      active: form.get(`active-${id}`) === 'on',
+    }),
+  );
+  if (ids.length === 0 || ids.length > 200 || rows.some((row) => !row.success)) return { error: 'invalid' };
+  const changes = rows.map((row) => row.data!);
+  return run((collectionId, adminId) => updateChallenges(db, adminId, collectionId, changes));
 }

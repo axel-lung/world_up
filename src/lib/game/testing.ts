@@ -6,8 +6,12 @@ import {
   auctions,
   cards,
   cardVisits,
+  challengeClaims,
+  challenges,
   collections,
   featuredBadges,
+  fusionCosts,
+  fusions,
   gameRules,
   marketPrices,
   marketRules,
@@ -18,6 +22,7 @@ import {
   streakRewards,
   trades,
   users,
+  weeklyChallenges,
   wishlistItems,
 } from '@/db/schema';
 import type { CatalogCard } from '@/lib/catalog/export-format';
@@ -93,6 +98,11 @@ export async function deleteTestData(collectionIds: number[], userIds: string[])
   await db.delete(notifications).where(inArray(notifications.collectionId, collectionIds));
   await db.delete(wishlistItems).where(inArray(wishlistItems.collectionId, collectionIds));
   await db.delete(cardVisits).where(inArray(cardVisits.collectionId, collectionIds));
+  await db.delete(fusions).where(inArray(fusions.collectionId, collectionIds));
+  await db.delete(fusionCosts).where(inArray(fusionCosts.collectionId, collectionIds));
+  await db.delete(challengeClaims).where(inArray(challengeClaims.collectionId, collectionIds));
+  await db.delete(weeklyChallenges).where(inArray(weeklyChallenges.collectionId, collectionIds));
+  await db.delete(challenges).where(inArray(challenges.collectionId, collectionIds));
   await db.delete(marketPrices).where(inArray(marketPrices.collectionId, collectionIds));
   await db.delete(marketRules).where(inArray(marketRules.collectionId, collectionIds));
   await db.delete(featuredBadges).where(inArray(featuredBadges.collectionId, collectionIds));

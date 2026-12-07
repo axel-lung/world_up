@@ -6,11 +6,16 @@ import { SubmitButton } from '@/components/account/SubmitButton';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Notice } from '@/components/ui/Notice';
 import { TextField } from '@/components/ui/TextField';
+import { challengeTitle } from '@/lib/game/challenge-title';
+import type { CatalogEntry } from '@/lib/game/challenges';
 import type { GameRules, MarketRules, PriceRange } from '@/lib/game/rules';
 import type { StreakReward } from '@/lib/game/streak';
 import { RARITIES, type Rarity } from '@/lib/rarity';
 import {
   type RulesState,
+  saveChallengeRules,
+  saveChallenges,
+  saveFusionCosts,
   saveGameRules,
   saveMarketPrices,
   saveMarketRules,
@@ -276,6 +281,127 @@ export function OddsForm({ odds, now }: { odds: Record<Rarity, number>; now: str
       <TextField label={t('validFrom')} name="validFrom" type="datetime-local" required defaultValue={now} hint={t('validFromHint')} />
       <SubmitButton variant="primary" pending={pending}>
         {t('publishOdds')}
+      </SubmitButton>
+      <Result state={state} />
+    </form>
+  );
+}
+
+const CHALLENGE_FIELDS = ['challengesPerWeek', 'challengeBonusPacks'] as const;
+
+export function ChallengeRulesForm({ rules }: { rules: GameRules }) {
+  const t = useTranslations('Admin.rules');
+  const [state, action, pending] = useActionState(saveChallengeRules, null);
+  return (
+    <form action={action} className={styles.form}>
+      <div className={styles.filters}>
+        {CHALLENGE_FIELDS.map((field) => (
+          <TextField
+            key={field}
+            label={t(`fields.${field}`)}
+            name={field}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            required
+            defaultValue={rules[field]}
+          />
+        ))}
+      </div>
+      <SubmitButton variant="primary" pending={pending}>
+        {t('saveChallengeRules')}
+      </SubmitButton>
+      <Result state={state} />
+    </form>
+  );
+}
+
+export function ChallengesForm({ catalog }: { catalog: CatalogEntry[] }) {
+  const t = useTranslations('Admin.rules');
+  const tChallenges = useTranslations('Challenges');
+  const tRarity = useTranslations('Rarity');
+  const [state, action, pending] = useActionState(saveChallenges, null);
+  return (
+    <form action={action} className={styles.form}>
+      <div className={styles.tableWrap}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th scope="col">{t('challenge')}</th>
+              <th scope="col">{t('challengeThreshold')}</th>
+              <th scope="col">{t('challengeReward')}</th>
+              <th scope="col">{t('challengeActive')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {catalog.map((entry) => (
+              <tr key={entry.id}>
+                <th scope="row">
+                  <input type="hidden" name="id" value={entry.id} />
+                  {challengeTitle(tChallenges, tRarity, entry)}
+                </th>
+                <td>
+                  <TextField
+                    label={<span className="sr-only">{t('challengeThreshold')}</span>}
+                    name={`threshold-${entry.id}`}
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    required
+                    defaultValue={entry.threshold}
+                  />
+                </td>
+                <td>
+                  <TextField
+                    label={<span className="sr-only">{t('challengeReward')}</span>}
+                    name={`reward-${entry.id}`}
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    required
+                    defaultValue={entry.rewardCoins}
+                  />
+                </td>
+                <td>
+                  <Checkbox name={`active-${entry.id}`} defaultChecked={entry.active}>
+                    <span className="sr-only">{t('challengeActive')}</span>
+                  </Checkbox>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <SubmitButton variant="primary" pending={pending}>
+        {t('saveChallenges')}
+      </SubmitButton>
+      <Result state={state} />
+    </form>
+  );
+}
+
+export function FusionCostsForm({ costs }: { costs: Record<Rarity, number | null> }) {
+  const t = useTranslations('Admin.rules');
+  const tRarity = useTranslations('Rarity');
+  const [state, action, pending] = useActionState(saveFusionCosts, null);
+  return (
+    <form action={action} className={styles.form}>
+      <div className={styles.filters}>
+        {RARITIES.slice(1).map((rarity, index) => (
+          <TextField
+            key={rarity}
+            label={t('fusionOf', { from: tRarity(rarity), to: tRarity(RARITIES[index]) })}
+            name={rarity}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            required
+            defaultValue={costs[rarity] ?? 0}
+          />
+        ))}
+      </div>
+      <SubmitButton variant="primary" pending={pending}>
+        {t('saveFusion')}
       </SubmitButton>
       <Result state={state} />
     </form>
