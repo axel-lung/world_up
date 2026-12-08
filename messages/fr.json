@@ -362,7 +362,10 @@
     "streakTitle": "Série · {days, plural, one {# jour} other {# jours}}",
     "streakBonus": "Bonus dans {left, plural, one {# jour} other {# jours}}",
     "today": "Auj.",
-    "balance": "{count, plural, one {# pièce} other {# pièces}}"
+    "balance": "{count, plural, one {# pièce} other {# pièces}}",
+    "featured": "À la une : {place}",
+    "featuredMeta": "{share} des tirages parmi ces monuments cette semaine",
+    "featuredUnesco": "les sites UNESCO"
   },
   "History": {
     "title": "Mes ouvertures",
@@ -591,7 +594,9 @@
         "betaInvite": "Testeurs ajoutés à la bêta",
         "betaDelete": "Testeur de la bêta effacé",
         "fusionUpdate": "Coûts de fusion changés",
-        "challengesUpdate": "Catalogue des défis changé"
+        "challengesUpdate": "Catalogue des défis changé",
+        "featuredPlan": "Semaine à la une prévue",
+        "featuredCancel": "Semaine à la une rendue à la rotation"
       },
       "empty": "Aucune action pour l'instant.",
       "deletedAdmin": "compte supprimé",
@@ -662,7 +667,13 @@
         "visitMaxAccuracyMetres": "Visites : précision exigée (m)",
         "visitsPerDay": "Visites : monuments par jour",
         "challengesPerWeek": "Défis par semaine",
-        "challengeBonusPacks": "Paquets bonus pour tous les défis"
+        "challengeBonusPacks": "Paquets bonus pour tous les défis",
+        "featuredSharePerMillion": "À la une : part des tirages en rotation (%)",
+        "riddleCoinsFirst": "Énigme : pièces au 1er essai",
+        "riddleCoinsSecond": "Énigme : pièces au 2e essai",
+        "riddleCoinsThird": "Énigme : pièces au 3e essai",
+        "geoRoundsPerDay": "Où est-ce ? : photos par jour",
+        "geoPointsPerCoin": "Où est-ce ? : points pour une pièce"
       },
       "saveRules": "Enregistrer les règles",
       "streakHeading": "Série de jours",
@@ -701,7 +712,9 @@
         "oddsSum": "Les probabilités doivent faire 100 % en tout.",
         "oddsNoCards": "Une rareté sans carte en jeu ne peut pas avoir de probabilité.",
         "oddsInPast": "La date de début ne peut pas être dans le passé.",
-        "pricesOrder": "Pour chaque rareté, le minimum ne peut pas dépasser le maximum."
+        "pricesOrder": "Pour chaque rareté, le minimum ne peut pas dépasser le maximum.",
+        "featuredPast": "Seule une semaine pas encore commencée peut être prévue ou rendue à la rotation.",
+        "featuredNoCards": "Ce thème ne compte aucun monument en jeu."
       },
       "visitsHeading": "Visites sur place",
       "visitsIntro": "« Je suis ici » débloque la carte d’un monument à moins de cette distance, à partir d’une position connue à cette précision ou mieux, et au plus tant de monuments par jour (à l’heure de Paris). Pour un point approximatif, la distance s’élargit jusqu’à {max, number} m ; une visite qui suivrait la précédente à plus de {speed, number} km/h attend. Ces deux limites sont fixées dans le code.",
@@ -717,7 +730,26 @@
       "fusionHeading": "Fusion des doublons",
       "fusionIntro": "Le nombre de doublons d'une rareté qu'une fusion transforme en une carte de la rareté au-dessus, tirée parmi celles qui manquent au joueur. 0 ferme la fusion de cette rareté.",
       "fusionOf": "{from} → {to}",
-      "saveFusion": "Enregistrer les coûts de fusion"
+      "saveFusion": "Enregistrer les coûts de fusion",
+      "featuredHeading": "Paquets à la une",
+      "featuredIntro": "Chaque semaine, une part des tirages se fait parmi les monuments d'un thème, sans changer les probabilités des raretés. Une semaine non prévue suit la rotation des régions, par ordre alphabétique, avec la part ci-dessous (0 l'arrête). Tout est publié sur la page des <link>probabilités</link> ; une semaine commencée ne change plus.",
+      "featuredShareHint": "En pourcentage, par exemple 25.",
+      "saveFeaturedShare": "Enregistrer la part",
+      "featuredWeek": "Semaine",
+      "featuredTheme": "Thème",
+      "featuredShare": "Part des tirages (%)",
+      "featuredActions": "Actions",
+      "featuredNone": "Aucun thème",
+      "featuredRotation": "rotation",
+      "featuredUnesco": "Sites UNESCO",
+      "featuredRegions": "Régions",
+      "featuredDepartments": "Départements",
+      "featuredPlan": "Prévoir cette semaine",
+      "featuredCancel": "Rendre à la rotation",
+      "featuredWeekValue": "Du {from} au {to}",
+      "miniGamesHeading": "Jeux du jour",
+      "miniGamesIntro": "« Quel est ce monument ? » paie selon l'essai qui trouve (le 4e ne rapporte rien). « Où est-ce ? » donne jusqu'à 5 000 points par photo, et une pièce par tranche de points à la fin de la partie. Les entraînements ne rapportent rien.",
+      "saveMiniGames": "Enregistrer les jeux"
     },
     "announcements": {
       "title": "Annonces",
@@ -997,7 +1029,7 @@
     },
     "collected": {
       "title": "Les données collectées",
-      "body": "<ul><li>À l'inscription : votre adresse e-mail, votre pseudo, votre date de naissance, votre mot de passe (enregistré sous une forme hachée, jamais en clair), et la version des conditions d'utilisation que vous avez acceptée, avec sa date.</li><li>Si vous vous connectez avec Google : l'adresse e-mail de votre compte Google et l'identifiant que Google lui donne. Sur le site, nous ne demandons à Google ni votre nom ni votre photo ; dans l'application Android, Google les joint d'office à sa réponse, et nous ne les gardons pas. Nous ne gardons aucun des jetons de Google.</li><li>En jouant : vos paquets, vos cartes, vos pièces, vos succès, votre série de jours, votre liste de souhaits, vos fusions de doublons, les défis de la semaine que vous avez réclamés et les dates de vos ouvertures de paquets.</li><li>Si vous débloquez une carte sur place : la carte, avec la date et l’heure de la visite. Jamais votre position.</li><li>Si vous ajoutez des amis : la liste de vos amis et des demandes envoyées ou reçues.</li><li>Si vous échangez des cartes : vos offres d'échange, les cartes proposées et les réponses.</li><li>Si vous utilisez le marché : vos ventes, vos mises et leurs montants.</li><li>Les notifications du jeu (une demande d'ami, par exemple), gardées 90 jours.</li><li>Si vous activez les notifications sur un appareil : l'adresse que le service de notifications de votre navigateur donne à cet appareil, et les clés qui chiffrent nos messages ; dans l'application Android, l'identifiant que Firebase Cloud Messaging, le service de notifications de Google, donne à votre téléphone. Ni votre adresse IP, ni votre navigateur.</li><li>Si vous signalez un problème sur une carte : votre message.</li><li>Si vous vous inscrivez à la bêta fermée de l'application Android : l'adresse e-mail de votre compte Google, sans lien avec votre compte World Up.</li><li>Si votre compte est suspendu : la date et le motif de la suspension.</li><li>Pour la sécurité de votre compte : vos sessions de connexion et la date de votre dernière visite.</li></ul><p>Sur la carte des monuments, « Autour de moi » demande votre position à votre appareil : elle sert, dans votre navigateur seulement, à centrer la carte et à mesurer les distances, et ne nous est pas transmise. « Je suis ici » nous l'envoie une seule fois, quand vous le touchez : le serveur vérifie que vous êtes devant le monument, puis l'oublie. Elle n'est ni enregistrée ni écrite dans nos journaux ; seule la visite l'est. « Itinéraire » ouvre l'application de cartes de votre appareil, qui reçoit la position du monument, pas la vôtre.</p><p>Votre adresse IP sert seulement, en mémoire, à limiter les tentatives de connexion : elle n'est pas enregistrée avec votre compte. Nous ne collectons ni votre nom, ni votre adresse postale, et aucun suivi publicitaire.</p>"
+      "body": "<ul><li>À l'inscription : votre adresse e-mail, votre pseudo, votre date de naissance, votre mot de passe (enregistré sous une forme hachée, jamais en clair), et la version des conditions d'utilisation que vous avez acceptée, avec sa date.</li><li>Si vous vous connectez avec Google : l'adresse e-mail de votre compte Google et l'identifiant que Google lui donne. Sur le site, nous ne demandons à Google ni votre nom ni votre photo ; dans l'application Android, Google les joint d'office à sa réponse, et nous ne les gardons pas. Nous ne gardons aucun des jetons de Google.</li><li>En jouant : vos paquets, vos cartes, vos pièces, vos succès, votre série de jours, votre liste de souhaits, vos fusions de doublons, les défis de la semaine que vous avez réclamés, vos réponses aux jeux du jour (pour « Où est-ce ? », le point que vous placez sur la carte, jamais votre position) et les dates de vos ouvertures de paquets.</li><li>Si vous débloquez une carte sur place : la carte, avec la date et l’heure de la visite. Jamais votre position.</li><li>Si vous ajoutez des amis : la liste de vos amis et des demandes envoyées ou reçues.</li><li>Si vous échangez des cartes : vos offres d'échange, les cartes proposées et les réponses.</li><li>Si vous utilisez le marché : vos ventes, vos mises et leurs montants.</li><li>Les notifications du jeu (une demande d'ami, par exemple), gardées 90 jours.</li><li>Si vous activez les notifications sur un appareil : l'adresse que le service de notifications de votre navigateur donne à cet appareil, et les clés qui chiffrent nos messages ; dans l'application Android, l'identifiant que Firebase Cloud Messaging, le service de notifications de Google, donne à votre téléphone. Ni votre adresse IP, ni votre navigateur.</li><li>Si vous signalez un problème sur une carte : votre message.</li><li>Si vous vous inscrivez à la bêta fermée de l'application Android : l'adresse e-mail de votre compte Google, sans lien avec votre compte World Up.</li><li>Si votre compte est suspendu : la date et le motif de la suspension.</li><li>Pour la sécurité de votre compte : vos sessions de connexion et la date de votre dernière visite.</li></ul><p>Sur la carte des monuments, « Autour de moi » demande votre position à votre appareil : elle sert, dans votre navigateur seulement, à centrer la carte et à mesurer les distances, et ne nous est pas transmise. « Je suis ici » nous l'envoie une seule fois, quand vous le touchez : le serveur vérifie que vous êtes devant le monument, puis l'oublie. Elle n'est ni enregistrée ni écrite dans nos journaux ; seule la visite l'est. « Itinéraire » ouvre l'application de cartes de votre appareil, qui reçoit la position du monument, pas la vôtre.</p><p>Votre adresse IP sert seulement, en mémoire, à limiter les tentatives de connexion : elle n'est pas enregistrée avec votre compte. Nous ne collectons ni votre nom, ni votre adresse postale, et aucun suivi publicitaire.</p>"
     },
     "purposes": {
       "title": "Pourquoi, et sur quelle base",
@@ -1130,7 +1162,12 @@
       "fusionClosed": "Cette rareté ne se fusionne pas pour le moment.",
       "notEnoughDuplicates": "Vous n'avez pas assez de doublons de cette rareté pour une fusion.",
       "challengeNotDone": "Ce défi n'est pas encore réussi.",
-      "challengeOver": "Ce défi ne peut plus être réclamé : un défi réussi se réclame jusqu'à la fin de la semaine suivante."
+      "challengeOver": "Ce défi ne peut plus être réclamé : un défi réussi se réclame jusqu'à la fin de la semaine suivante.",
+      "riddleOver": "L'énigme de ce jour est terminée : une nouvelle vous attend.",
+      "riddleChoice": "Ce nom ne fait pas partie des choix de l'énigme.",
+      "geoOver": "La partie de ce jour est terminée : une nouvelle vous attend.",
+      "geoRound": "Cette photo a déjà été placée, ou ce n'est pas encore son tour.",
+      "practiceExpired": "Cet entraînement a expiré : rechargez la page pour en commencer un autre."
     },
     "stats": {
       "cards": "{count, plural, one {carte} other {cartes}}",
@@ -1177,13 +1214,17 @@
       "waiting": "{count, plural, one {# en attente de votre réponse} other {# en attente de votre réponse}}",
       "challenges": "Défis",
       "fusion": "Fusion",
-      "toClaim": "{count, plural, one {# à réclamer} other {# à réclamer}}"
+      "toClaim": "{count, plural, one {# à réclamer} other {# à réclamer}}",
+      "games": "Jeux",
+      "toPlay": "{count, plural, one {# jeu du jour à faire} other {# jeux du jour à faire}}"
     },
     "todoChallenges": "{count, plural, one {# défi réussi à réclamer} other {# défis réussis à réclamer}}",
     "todoChallengesWeek": "Défis de la semaine : {done} sur {total}",
     "todoChallengesMeta": "Se renouvellent {when}",
     "todoFusion": "Fusionnez vos doublons",
-    "todoFusionMeta": "Une carte plus rare, parmi celles qui vous manquent"
+    "todoFusionMeta": "Une carte plus rare, parmi celles qui vous manquent",
+    "todoGames": "{count, plural, one {Un jeu du jour à faire} other {# jeux du jour à faire}}",
+    "todoGamesMeta": "« Quel est ce monument ? » et « Où est-ce ? »"
   },
   "Achievements": {
     "packs_opened": "{count, plural, one {Ouvrir votre premier paquet} other {Ouvrir # paquets}}",
@@ -1751,7 +1792,21 @@
     "howHidden": "Les cartes retirées du jeu (lieux de mémoire, photos à revoir…) ne sortent jamais d'un paquet.",
     "howDuplicates": "Chaque carte d'un paquet est tirée indépendamment des autres : un paquet peut contenir une carte que vous avez déjà, ou deux fois la même.",
     "historyHeading": "Historique",
-    "historyIntro": "Chaque modification des probabilités est datée et reste publiée ici."
+    "historyIntro": "Chaque modification des probabilités est datée et reste publiée ici.",
+    "howFeatured": "Chaque semaine, un thème est à la une (une région, un département ou les sites UNESCO). Les probabilités des raretés ne changent pas : une part fixe des tirages, publiée ci-dessus, se fait parmi les monuments à la une de la rareté tirée, et le reste parmi tous les monuments de cette rareté.",
+    "featuredHeading": "À la une cette semaine : {place}",
+    "featuredUnesco": "les sites UNESCO",
+    "featuredIntro": "Du {from} au {to}, une fois la rareté tirée, {share} des tirages se font parmi les monuments à la une de cette rareté (quand elle en a), et les autres parmi tous ses monuments. Voici la probabilité, pour chaque carte d'un paquet, d'obtenir un monument donné.",
+    "featuredCards": "Monuments à la une",
+    "featuredCard": "Un monument à la une donné",
+    "otherCard": "Un autre monument donné",
+    "featuredHow": "Un monument à la une peut aussi sortir par le tirage ordinaire : sa probabilité additionne les deux.",
+    "featuredHistoryHeading": "Thèmes à la une",
+    "featuredHistoryIntro": "Chaque semaine à la une est datée et reste publiée ici, avec celles déjà prévues. Une semaine commencée ne change plus.",
+    "featuredWeek": "Semaine",
+    "featuredTheme": "Thème",
+    "featuredShare": "Part des tirages",
+    "featuredWeekValue": "Du {from} au {to}"
   },
   "Rules": {
     "title": "Règles du jeu",
@@ -1822,7 +1877,15 @@
     "challengesHeading": "Défis de la semaine",
     "challengesHow": "Chaque lundi, {count, plural, one {un défi est tiré} other {# défis sont tirés}} au hasard, les mêmes pour tous les joueurs : ouvrir des paquets, obtenir de nouvelles cartes, fusionner des doublons… Ce que vous faites du lundi au dimanche (heure de Paris) compte.",
     "challengesClaim": "Un défi réussi rapporte ses pièces quand vous le réclamez, jusqu'à la fin de la semaine suivante.",
-    "challengesBonus": "Réclamer tous les défis de la semaine ajoute {packs, plural, one {# paquet bonus} other {# paquets bonus}} à votre réserve, même au-delà du maximum."
+    "challengesBonus": "Réclamer tous les défis de la semaine ajoute {packs, plural, one {# paquet bonus} other {# paquets bonus}} à votre réserve, même au-delà du maximum.",
+    "gamesHeading": "Jeux du jour",
+    "gamesRiddle": "« Quel est ce monument ? » : un détail d'une photo et quatre noms ; à chaque erreur, la photo s'élargit. Trouvé au premier essai, il rapporte {first, plural, one {# pièce} other {# pièces}}, au deuxième {second, plural, one {# pièce} other {# pièces}}, au troisième {third, plural, one {# pièce} other {# pièces}}, au quatrième aucune.",
+    "gamesGeo": "« Où est-ce ? » : {rounds, plural, one {une photo} other {# photos}} de monuments à placer sur la carte de France, jusqu'à 5 000 points chacune selon la distance (4 536 points à 10 km, 3 040 à 50 km, 678 à 200 km). La partie terminée rapporte une pièce par tranche de {points, number} points.",
+    "gamesSame": "Les deux jeux changent chaque jour à minuit (heure de Paris) et sont les mêmes pour tous les joueurs. Ils peuvent montrer des monuments que vous n'avez pas encore. Le point que vous placez est une réponse sur la carte, jamais votre position.",
+    "gamesPractice": "L'entraînement propose des monuments au hasard, autant que vous voulez : il ne rapporte rien et n'est pas enregistré.",
+    "featuredHeading": "Paquets à la une",
+    "featuredHow": "Chaque semaine, un thème est à la une : une région, un département ou les sites UNESCO. Les probabilités des raretés ne changent pas ; une part des tirages se fait parmi les monuments à la une de la rareté tirée. Le thème, cette part et les probabilités qui en découlent sont publiés sur la page des <odds>probabilités</odds>.",
+    "featuredRotation": "Une semaine sans thème prévu suit la rotation des régions, par ordre alphabétique, avec {share} % des tirages."
   },
   "Market": {
     "title": "Marché",
@@ -2014,6 +2077,75 @@
       "fusions": "{count, plural, one {Faire une fusion} other {Faire # fusions}}",
       "trades_completed": "{count, plural, one {Conclure un échange avec un ami} other {Conclure # échanges avec des amis}}",
       "visits": "{count, plural, one {Visiter un monument sur place} other {Visiter # monuments sur place}}"
+    }
+  },
+  "Games": {
+    "title": "Jeux du jour",
+    "intro": "Deux jeux autour des monuments, renouvelés chaque jour (heure de Paris), les mêmes pour tous les joueurs. Ils peuvent montrer des monuments que vous n'avez pas encore.",
+    "doneToday": "Fait aujourd'hui · revenez demain",
+    "back": "Retour aux jeux",
+    "none": "Aucun monument ne peut être joué pour l'instant.",
+    "serverError": "Une erreur est survenue. Réessayez dans un instant.",
+    "seeCard": "Voir la carte",
+    "photoCredit": "Photo : {author}, {license}.",
+    "unknownAuthor": "auteur inconnu",
+    "commons": "Voir sur Wikimedia Commons",
+    "riddle": {
+      "title": "Quel est ce monument ?",
+      "intro": "Un détail d'une photo et quatre noms. À chaque erreur, la photo s'élargit.",
+      "how": "Trouvez le monument dont voici un détail. À chaque erreur, la photo s'élargit, et les pièces gagnées baissent.",
+      "today": "Énigme du jour",
+      "stake": "{coins, plural, =0 {Plus de pièces à gagner} one {# pièce à gagner} other {# pièces à gagner}}",
+      "zoom": "Détail {step}/{steps}",
+      "detailAlt": "Détail de la photo du monument à trouver, niveau {step}",
+      "right": "Bonne réponse",
+      "wrong": "Mauvaise réponse",
+      "missed": "Raté ! La photo s'élargit.",
+      "solved": "Bravo, c'est bien lui !",
+      "solvedCoins": "Bravo ! +{coins, plural, one {# pièce} other {# pièces}}",
+      "done": "Trouvé en {tries, plural, one {# essai} other {# essais}}. Revenez demain pour une nouvelle énigme.",
+      "doneCoins": "Trouvé en {tries, plural, one {# essai} other {# essais}} : +{coins, plural, one {# pièce} other {# pièces}}. Revenez demain pour une nouvelle énigme."
+    },
+    "geo": {
+      "title": "Où est-ce ?",
+      "intro": "{rounds, plural, one {Une photo} other {# photos}} de monuments : placez chacune sur la carte de France, au plus près.",
+      "how": "Placez chaque monument sur la carte : jusqu'à 5 000 points par photo selon la distance, et une pièce par tranche de {points, number} points à la fin de la partie.",
+      "today": "Partie du jour",
+      "stake": "{rounds, plural, one {# photo} other {# photos}} · une pièce pour {points, number} points",
+      "round": "Photo {position}/{rounds}",
+      "sofar": "{total} points",
+      "photoAlt": "Photo du monument à placer sur la carte",
+      "placeHint": "Touchez la carte là où se trouve ce monument. Glissez pour déplacer la carte, pincez ou utilisez les boutons pour zoomer.",
+      "placedHint": "Vous pouvez encore déplacer votre point avant de valider.",
+      "send": "Valider ma position",
+      "points": "points",
+      "score": "{score} points",
+      "away": "À {distance} du monument",
+      "metres": "{distance} m",
+      "kilometres": "{distance} km",
+      "nextPhoto": "Photo suivante",
+      "seeScore": "Voir mon score",
+      "done": "Partie terminée. Revenez demain pour de nouvelles photos.",
+      "doneCoins": "Partie terminée : +{coins, plural, one {# pièce} other {# pièces}}. Revenez demain pour de nouvelles photos.",
+      "mapLabel": "Carte de France où placer le monument. Flèches pour déplacer, plus et moins pour zoomer, Entrée pour placer le point au centre.",
+      "mapResultLabel": "Carte de France avec votre point et le monument",
+      "mapRole": "carte",
+      "zoomIn": "Zoomer",
+      "zoomOut": "Dézoomer",
+      "zoomReset": "Voir toute la France",
+      "overseas": "Départements d'outre-mer",
+      "placeIn": "Placer le point en {name}"
+    },
+    "practice": {
+      "title": "Entraînement",
+      "meta": "Autant que vous voulez, sans récompense",
+      "intro": "Des monuments tirés au hasard, autant que vous voulez. L'entraînement ne rapporte rien et n'est pas enregistré.",
+      "riddleTitle": "Entraînement · énigmes",
+      "geoTitle": "Entraînement · carte",
+      "score": "{solved, plural, =0 {Aucun monument trouvé} one {# monument trouvé} other {# monuments trouvés}}, dont {firstTry} du premier coup",
+      "geoScore": "{rounds, plural, =0 {Aucune photo placée} one {# photo placée} other {# photos placées}} · {points} points",
+      "next": "Énigme suivante",
+      "nextPhoto": "Photo suivante"
     }
   }
 }

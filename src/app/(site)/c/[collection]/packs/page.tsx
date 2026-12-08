@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, Coins, History, Percent } from 'lucide-react';
+import { ChevronDown, ChevronRight, Coins, History, Percent, Sparkles } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -13,6 +13,7 @@ import { PER_MILLION } from '@/lib/game/draw';
 import { getReserve } from '@/lib/game/packs';
 import { getStreak } from '@/lib/game/streaks';
 import { gamePath } from '@/lib/game/paths';
+import { currentFeaturedWeek, featuredPlace } from '@/lib/game/featured-weeks';
 import { currentOdds, getActiveCollection } from '@/lib/game/rules';
 import { RARITIES } from '@/lib/rarity';
 import { requireSession } from '@/lib/session';
@@ -38,7 +39,7 @@ export default async function PacksPage({ params }: PageProps<'/c/[collection]/p
   const paths = gamePath(collection.slug);
   const { user } = await requireSession(paths.packs);
   const now = new Date();
-  const [t, tRarity, format, reserve, odds, streak, balance] = await Promise.all([
+  const [t, tRarity, format, reserve, odds, streak, balance, featured] = await Promise.all([
     getTranslations('Packs'),
     getTranslations('Rarity'),
     getFormatter(),
@@ -46,7 +47,9 @@ export default async function PacksPage({ params }: PageProps<'/c/[collection]/p
     currentOdds(db, collection.id, now),
     getStreak(user.id, collection.id, now),
     coinBalance(db, user.id),
+    currentFeaturedWeek(collection.id, now),
   ]);
+  const featuredName = featured ? (featuredPlace(featured) ?? t('featuredUnesco')) : '';
   const percent = (perMillion: number) =>
     format.number(perMillion / PER_MILLION, { style: 'percent', maximumFractionDigits: 4 });
 
@@ -78,6 +81,20 @@ export default async function PacksPage({ params }: PageProps<'/c/[collection]/p
       <StreakWeek view={streak} />
 
       <ul className={phone.rows}>
+        {featured && featured.sharePerMillion > 0 && (
+          <li>
+            <Link href="/odds#featured" className={phone.row}>
+              <span className={phone.disc} data-tone="sage" aria-hidden="true">
+                <Sparkles />
+              </span>
+              <span className={phone.rowText}>
+                <span className={phone.rowTitle}>{t('featured', { place: featuredName })}</span>
+                <span className={phone.rowMeta}>{t('featuredMeta', { share: percent(featured.sharePerMillion) })}</span>
+              </span>
+              <ChevronRight aria-hidden className={phone.chevron} />
+            </Link>
+          </li>
+        )}
         {odds && (
           <li>
             <details className={own.odds}>

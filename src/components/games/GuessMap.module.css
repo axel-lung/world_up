@@ -1,0 +1,153 @@
+/* The map a guess is placed on (GuessMap.tsx): the departments in the map's
+   first step, on a deeper stone; the guess in copper, the monument in moss */
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.metro {
+  position: relative;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-deep);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 608 / 583;
+  max-height: 62vh;
+  /* The map takes the gestures: drag, pinch */
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+
+.wrap[data-active] .svg {
+  cursor: crosshair;
+}
+
+.svg:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--color-accent);
+}
+
+.department {
+  fill: var(--map-step-0);
+  stroke: var(--map-border);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.marks {
+  pointer-events: none;
+}
+
+.placed {
+  fill: var(--color-accent);
+  stroke: var(--ink);
+}
+
+.guess {
+  fill: var(--color-accent);
+  stroke: var(--ink);
+}
+
+.answer {
+  fill: var(--color-sage);
+  stroke: var(--ink);
+}
+
+.answerDot {
+  fill: var(--ink);
+}
+
+.line {
+  stroke: var(--color-heading);
+  fill: none;
+}
+
+.crosshair {
+  pointer-events: none;
+  stroke: var(--color-text-muted);
+  opacity: 0;
+}
+
+.svg:focus-visible .crosshair {
+  opacity: 1;
+}
+
+.controls {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.control {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.control svg {
+  width: 20px;
+  height: 20px;
+}
+
+.control:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.insets {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.insets li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.inset {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--color-bg-deep);
+  outline: none;
+}
+
+.wrap[data-active] .inset {
+  cursor: crosshair;
+}
+
+.inset:focus-visible {
+  box-shadow: 0 0 0 3px var(--color-accent);
+}
+
+.insetName {
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+  text-align: center;
+  line-height: 1.1;
+}

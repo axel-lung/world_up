@@ -11,7 +11,6 @@ import {
   Copy,
   Flame,
   Heart,
-  History,
   Info,
   Layers,
   LayoutGrid,
@@ -24,6 +23,7 @@ import {
   Target,
   Trophy,
   Users,
+  Puzzle,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -48,6 +48,8 @@ import {
   type SeriesProgress,
 } from "@/lib/game/collection";
 import { fusionOptions } from "@/lib/game/fusions";
+import { geoDayDone } from "@/lib/game/geo-games";
+import { riddleDone } from "@/lib/game/riddles";
 import { playerRank } from "@/lib/game/leaderboard";
 import { wishesOnSale } from "@/lib/game/market";
 import { getReserve } from "@/lib/game/packs";
@@ -127,6 +129,8 @@ export default async function GameHomePage({
     wishedOnSale,
     challenges,
     fusions,
+    riddleSolved,
+    geoPlayed,
   ] = await Promise.all([
     getTranslations("Game"),
     getTranslations("Nav"),
@@ -150,7 +154,11 @@ export default async function GameHomePage({
     wishesOnSale(user.id, collection.id, now),
     getPlayerChallenges(user.id, collection.id, now),
     fusionOptions(user.id, collection.id, now),
+    riddleDone(user.id, collection.id, now),
+    geoDayDone(user.id, collection.id, now),
   ]);
+  // The day's mini-games left to play
+  const gamesLeft = (riddleSolved ? 0 : 1) + (geoPlayed ? 0 : 1);
   const number = (value: number) => format.number(value);
   const percent = (owned: number, total: number) =>
     format.number(total ? owned / total : 0, {
@@ -407,7 +415,10 @@ export default async function GameHomePage({
         {menuFamily(
           "play",
           <>
-            {menuLink(paths.history, <History />, t("menu.history"))}
+            {menuLink(paths.games, <Puzzle />, t("menu.games"), {
+              count: gamesLeft,
+              label: t("menu.toPlay", { count: gamesLeft }),
+            })}
             <li>
               <StreakButton
                 view={streak}
@@ -446,6 +457,7 @@ export default async function GameHomePage({
         wishedOnSale > 0 ||
         duplicates.copies > 0 ||
         nearest ||
+        gamesLeft > 0 ||
         weekTotal > 0) && (
         <section
           className={`${phone.section} phone-only`}
@@ -511,6 +523,26 @@ export default async function GameHomePage({
                         when: format.relativeTime(challenges.endsAt, now),
                       })}
                     </span>
+                  </span>
+                  <ChevronRight aria-hidden className={phone.chevron} />
+                </Link>
+              </li>
+            )}
+            {gamesLeft > 0 && (
+              <li>
+                <Link href={paths.games} className={phone.row}>
+                  <span
+                    className={phone.disc}
+                    data-tone="accent"
+                    aria-hidden="true"
+                  >
+                    <Puzzle />
+                  </span>
+                  <span className={phone.rowText}>
+                    <span className={phone.rowTitle}>
+                      {t("todoGames", { count: gamesLeft })}
+                    </span>
+                    <span className={phone.rowMeta}>{t("todoGamesMeta")}</span>
                   </span>
                   <ChevronRight aria-hidden className={phone.chevron} />
                 </Link>
@@ -694,6 +726,11 @@ export default async function GameHomePage({
                     })}
               </ButtonLink>
             )}
+            <ButtonLink href={paths.games} icon={<Puzzle aria-hidden />}>
+              {gamesLeft > 0
+                ? t("todoGames", { count: gamesLeft })
+                : t("menu.games")}
+            </ButtonLink>
           </div>
         </section>
 

@@ -5,7 +5,10 @@ import { notify } from '@/lib/notifications/notifications';
 import type { Rarity } from '@/lib/rarity';
 import { type AwardedAchievement, awardAchievements } from './achievements';
 import { addCoins } from './coins';
-import { drawRarity, type RandomInt, secureRandom } from './draw';
+import { drawRarity, PER_MILLION, type RandomInt, secureRandom } from './draw';
+import { parisWeek } from './challenge';
+import { drawsFeatured } from './featured';
+import { ensureFeaturedWeek, featuredCondition } from './featured-weeks';
 import { GameError } from './game-error';
 import { type Reserve, refill, takePack } from './refill';
 import { currentOdds, type GameRules, getGameRules, getStreakRewards } from './rules';
@@ -50,17 +53,28 @@ export async function getReserve(userId: string, collectionId: number, now: Date
   return { ...refill(stored, rules, now), maxReserve: rules.maxReserve, refillMinutes: rules.refillMinutes };
 }
 
-/** `count` card IDs: a rarity by the odds in force, then a uniform pick among its visible cards. */
+/**
+ * `count` card IDs: a rarity by the odds in force, then a uniform pick among
+ * its visible cards; in a featured week, a share of the picks (the week's
+ * share_per_million) is made among the featured visible cards of that rarity,
+ * when it has some (src/lib/game/featured-weeks.ts).
+ */
 async function drawCards(tx: Transaction, collectionId: number, count: number, now: Date, random: RandomInt) {
   const odds = await currentOdds(tx, collectionId, now);
   if (!odds) throw new Error(`No odds for collection ${collectionId}`);
+  const featured = await ensureFeaturedWeek(tx, collectionId, parisWeek(now));
+  const theme = featured && featured.sharePerMillion > 0 ? featuredCondition(featured) : null;
   const visibleCounts = async () => {
     const rows = await tx
-      .select({ rarity: cards.rarity, total: sql<number>`count(*)::int` })
+      .select({
+        rarity: cards.rarity,
+        total: sql<number>`count(*)::int`,
+        featured: theme ? sql<number>`(count(*) FILTER (WHERE ${theme}))::int` : sql<number>`0`,
+      })
       .from(cards)
       .where(and(eq(cards.collectionId, collectionId), isNull(cards.hiddenReason)))
       .groupBy(cards.rarity);
-    return new Map<Rarity, number>(rows.map((row) => [row.rarity, row.total]));
+    return new Map<Rarity, { total: number; featured: number }>(rows.map((row) => [row.rarity, row]));
   };
   let totals = await visibleCounts();
 
@@ -68,15 +82,25 @@ async function drawCards(tx: Transaction, collectionId: number, count: number, n
   let retries = 0;
   while (drawn.length < count) {
     const rarity = drawRarity(odds.odds, random);
-    const total = totals.get(rarity) ?? 0;
+    const { total = 0, featured: featuredTotal = 0 } = totals.get(rarity) ?? {};
     if (total === 0) throw new Error(`No visible ${rarity} card in collection ${collectionId}`);
+    // The share's ticket is drawn only when the rarity has featured cards, so
+    // that a week without a theme draws exactly as before
+    const amongFeatured = theme !== null && featuredTotal > 0 && drawsFeatured(featured!.sharePerMillion, featuredTotal, random(PER_MILLION));
     const [card] = await tx
       .select({ id: cards.id })
       .from(cards)
-      .where(and(eq(cards.collectionId, collectionId), eq(cards.rarity, rarity), isNull(cards.hiddenReason)))
+      .where(
+        and(
+          eq(cards.collectionId, collectionId),
+          eq(cards.rarity, rarity),
+          isNull(cards.hiddenReason),
+          amongFeatured ? theme : undefined,
+        ),
+      )
       .orderBy(asc(cards.id))
       .limit(1)
-      .offset(random(total));
+      .offset(random(amongFeatured ? featuredTotal : total));
     if (card) {
       drawn.push(card.id);
     } else {

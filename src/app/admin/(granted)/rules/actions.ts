@@ -6,6 +6,8 @@ import { db } from '@/db';
 import { requireAdmin } from '@/lib/admin';
 import { DEFAULT_COLLECTION_SLUG } from '@/lib/collections';
 import {
+  cancelFeaturedWeek,
+  planFeaturedWeek,
   publishOdds,
   RulesError,
   updateChallenges,
@@ -242,4 +244,60 @@ export async function saveChallenges(_: RulesState, form: FormData): Promise<Rul
   if (ids.length === 0 || ids.length > 200 || rows.some((row) => !row.success)) return { error: 'invalid' };
   const changes = rows.map((row) => row.data!);
   return run((collectionId, adminId) => updateChallenges(db, adminId, collectionId, changes));
+}
+
+const miniGameSchema = z.object({
+  riddleCoinsFirst: count(0, 10_000),
+  riddleCoinsSecond: count(0, 10_000),
+  riddleCoinsThird: count(0, 10_000),
+  geoRoundsPerDay: count(1, 20),
+  geoPointsPerCoin: count(1, 1_000_000),
+});
+
+/** The two daily mini-games: the riddle's coins by try, the map game's photos and coins. */
+export async function saveMiniGameRules(_: RulesState, form: FormData): Promise<RulesState> {
+  await requireAdmin();
+  const input = miniGameSchema.safeParse(Object.fromEntries(form));
+  if (!input.success) return { error: 'invalid' };
+  return run((collectionId, adminId) => updateGameRules(db, adminId, collectionId, input.data));
+}
+
+/** The rotation's share of a draw made among the featured monuments (0 stops the rotation). */
+export async function saveFeaturedShare(_: RulesState, form: FormData): Promise<RulesState> {
+  await requireAdmin();
+  const input = z.object({ featuredSharePerMillion: percent }).safeParse(Object.fromEntries(form));
+  if (!input.success || input.data.featuredSharePerMillion > 1_000_000) return { error: 'invalid' };
+  return run((collectionId, adminId) => updateGameRules(db, adminId, collectionId, input.data));
+}
+
+// "unesco", "region:Bretagne" or "department:21"
+const theme = z.string().transform((value, context) => {
+  if (value === 'unesco') return { kind: 'unesco' as const, value: null };
+  const match = /^(region|department):(.{1,100})$/.exec(value);
+  if (!match) {
+    context.addIssue({ code: 'custom', message: 'theme' });
+    return { kind: 'unesco' as const, value: null };
+  }
+  return { kind: match[1] as 'region' | 'department', value: match[2] };
+});
+
+const planSchema = z.object({ week: z.iso.date(), theme, share: percent });
+
+/** Plans a week's featured theme, or changes a week planned that hasn't begun. */
+export async function planFeatured(_: RulesState, form: FormData): Promise<RulesState> {
+  await requireAdmin();
+  const input = planSchema.safeParse(Object.fromEntries(form));
+  if (!input.success || input.data.share > 1_000_000) return { error: 'invalid' };
+  const { week, theme: chosen, share } = input.data;
+  return run((collectionId, adminId) =>
+    planFeaturedWeek(db, adminId, collectionId, { week, ...chosen, sharePerMillion: share }, new Date()),
+  );
+}
+
+/** Gives a planned week back to the rotation. */
+export async function cancelFeatured(_: RulesState, form: FormData): Promise<RulesState> {
+  await requireAdmin();
+  const input = z.object({ week: z.iso.date() }).safeParse(Object.fromEntries(form));
+  if (!input.success) return { error: 'invalid' };
+  return run((collectionId, adminId) => cancelFeaturedWeek(db, adminId, collectionId, input.data.week, new Date()));
 }

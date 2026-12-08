@@ -372,6 +372,22 @@ export const gameRules = pgTable('game_rules', {
   // and the bonus packs for claiming all of them
   challengesPerWeek: integer('challenges_per_week').notNull().default(3),
   challengeBonusPacks: integer('challenge_bonus_packs').notNull().default(1),
+  // Featured packs (src/lib/game/featured-weeks.ts): the share of each card's
+  // draw, in parts per million, made among the featured monuments of its
+  // rarity in a week the rotation picks. 0 stops the rotation (weeks planned
+  // at /admin/rules carry their own share). The column's default is 0 so that
+  // a new collection, and the tests', draws as before; heritage is seeded
+  // with 250,000 by drizzle/0029.
+  featuredSharePerMillion: integer('featured_share_per_million').notNull().default(0),
+  // "Quel est ce monument ?" (src/lib/game/riddles.ts): coins for the daily
+  // riddle solved at the first, second and third try; the fourth gives none
+  riddleCoinsFirst: integer('riddle_coins_first').notNull().default(20),
+  riddleCoinsSecond: integer('riddle_coins_second').notNull().default(10),
+  riddleCoinsThird: integer('riddle_coins_third').notNull().default(5),
+  // "Où est-ce ?" (src/lib/game/geo-games.ts): photos in the daily game, and
+  // one coin per so many points scored (5,000 at most a photo)
+  geoRoundsPerDay: integer('geo_rounds_per_day').notNull().default(5),
+  geoPointsPerCoin: integer('geo_points_per_coin').notNull().default(1000),
   updatedAt: updatedAt(),
 });
 
@@ -592,6 +608,8 @@ export const coinReason = pgEnum('coin_reason', [
   'pack_opening',
   'streak_repair',
   'challenge',
+  'riddle',
+  'geo_game',
 ]);
 
 // Append-only: the balance is the sum of the player's entries and never goes
@@ -787,6 +805,133 @@ export const challengeClaims = pgTable(
       name: 'challenge_claims_weekly_fk',
       columns: [table.collectionId, table.week, table.position],
       foreignColumns: [weeklyChallenges.collectionId, weeklyChallenges.week, weeklyChallenges.position],
+    }),
+  ],
+);
+
+// Featured packs (decided on 2026-12-08, src/lib/game/featured-weeks.ts):
+// each Paris week, a region, a department or the UNESCO sites are featured.
+// The published rarity odds don't change: a share of each card's draw is made
+// among the featured monuments of the rarity drawn. A week is planned at
+// /admin/rules, or written by the rotation over the regions on its first
+// read; once begun it never changes, and /odds publishes them all.
+export const featuredKind = pgEnum('featured_kind', ['region', 'department', 'unesco']);
+
+export const featuredWeeks = pgTable(
+  'featured_weeks',
+  {
+    collectionId: integer('collection_id')
+      .notNull()
+      .references(() => collections.id),
+    // The week's Monday (Paris)
+    week: date('week', { mode: 'string' }).notNull(),
+    kind: featuredKind('kind').notNull(),
+    // The region's name or the department's code; null for UNESCO
+    value: text('value'),
+    sharePerMillion: integer('share_per_million').notNull(),
+    // Planned at /admin/rules, or written by the rotation
+    planned: boolean('planned').notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.collectionId, table.week] }),
+    check('featured_weeks_share', sql`${table.sharePerMillion} >= 0 AND ${table.sharePerMillion} <= 1000000`),
+  ],
+);
+
+// "Quel est ce monument ?" (decided on 2026-12-08, src/lib/game/riddles.ts):
+// one riddle a Paris day, the same for every player, drawn on its first read.
+// A detail of the photo around the focus (shares of its width and height)
+// widens with each wrong answer.
+export const dailyRiddles = pgTable(
+  'daily_riddles',
+  {
+    collectionId: integer('collection_id')
+      .notNull()
+      .references(() => collections.id),
+    day: date('day', { mode: 'string' }).notNull(),
+    cardId: integer('card_id')
+      .notNull()
+      .references(() => cards.id),
+    // The three wrong choices
+    decoyIds: integer('decoy_ids').array().notNull(),
+    focusX: doublePrecision('focus_x').notNull(),
+    focusY: doublePrecision('focus_y').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.collectionId, table.day] })],
+);
+
+// A player's answers to a day's riddle, in order: solved with the right one,
+// over after the fourth
+export const riddleAttempts = pgTable(
+  'riddle_attempts',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    collectionId: integer('collection_id')
+      .notNull()
+      .references(() => collections.id),
+    day: date('day', { mode: 'string' }).notNull(),
+    guesses: integer('guesses').array().notNull(),
+    solved: boolean('solved').notNull().default(false),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+    coins: integer('coins').notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.collectionId, table.day] }),
+    foreignKey({
+      name: 'riddle_attempts_daily_fk',
+      columns: [table.collectionId, table.day],
+      foreignColumns: [dailyRiddles.collectionId, dailyRiddles.day],
+    }),
+  ],
+);
+
+// "Où est-ce ?" (decided on 2026-12-08, src/lib/game/geo-games.ts): each Paris
+// day the same photos of monuments for every player, drawn on its first read,
+// each placed on the map of France for up to 5,000 points.
+export const dailyGeoRounds = pgTable(
+  'daily_geo_rounds',
+  {
+    collectionId: integer('collection_id')
+      .notNull()
+      .references(() => collections.id),
+    day: date('day', { mode: 'string' }).notNull(),
+    position: integer('position').notNull(),
+    cardId: integer('card_id')
+      .notNull()
+      .references(() => cards.id),
+  },
+  (table) => [primaryKey({ columns: [table.collectionId, table.day, table.position] })],
+);
+
+// A player's guess for one photo: the point they placed (on the map, not
+// where they are), its distance to the monument and its score
+export const geoGuesses = pgTable(
+  'geo_guesses',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    collectionId: integer('collection_id')
+      .notNull()
+      .references(() => collections.id),
+    day: date('day', { mode: 'string' }).notNull(),
+    position: integer('position').notNull(),
+    latitude: doublePrecision('latitude').notNull(),
+    longitude: doublePrecision('longitude').notNull(),
+    distanceMetres: integer('distance_metres').notNull(),
+    score: integer('score').notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.collectionId, table.day, table.position] }),
+    foreignKey({
+      name: 'geo_guesses_round_fk',
+      columns: [table.collectionId, table.day, table.position],
+      foreignColumns: [dailyGeoRounds.collectionId, dailyGeoRounds.day, dailyGeoRounds.position],
     }),
   ],
 );

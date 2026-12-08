@@ -10,6 +10,13 @@ export function gamePath(collection: string) {
     wishlist: `${home}/wishlist`,
     fusion: `${home}/fusion`,
     challenges: `${home}/challenges`,
+    games: `${home}/games`,
+    riddle: `${home}/games/riddle`,
+    riddlePractice: `${home}/games/riddle/practice`,
+    riddlePhoto: `${home}/games/riddle/photo`,
+    geo: `${home}/games/geo`,
+    geoPractice: `${home}/games/geo/practice`,
+    geoPhoto: `${home}/games/geo/photo`,
     map: `${home}/map`,
     mapOfCard: (slug: string) => `${home}/map?card=${encodeURIComponent(slug)}`,
     /** The map on a card, "Je suis ici" started at once. */

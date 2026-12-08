@@ -8,10 +8,15 @@ import { Notice } from '@/components/ui/Notice';
 import { TextField } from '@/components/ui/TextField';
 import { challengeTitle } from '@/lib/game/challenge-title';
 import type { CatalogEntry } from '@/lib/game/challenges';
+import type { UpcomingWeek } from '@/lib/game/featured-weeks';
 import type { GameRules, MarketRules, PriceRange } from '@/lib/game/rules';
 import type { StreakReward } from '@/lib/game/streak';
 import { RARITIES, type Rarity } from '@/lib/rarity';
 import {
+  cancelFeatured,
+  planFeatured,
+  saveFeaturedShare,
+  saveMiniGameRules,
   type RulesState,
   saveChallengeRules,
   saveChallenges,
@@ -405,5 +410,165 @@ export function FusionCostsForm({ costs }: { costs: Record<Rarity, number | null
       </SubmitButton>
       <Result state={state} />
     </form>
+  );
+}
+
+const MINI_GAME_FIELDS = ['riddleCoinsFirst', 'riddleCoinsSecond', 'riddleCoinsThird', 'geoRoundsPerDay', 'geoPointsPerCoin'] as const;
+
+export function MiniGameRulesForm({ rules }: { rules: GameRules }) {
+  const t = useTranslations('Admin.rules');
+  const [state, action, pending] = useActionState(saveMiniGameRules, null);
+  return (
+    <form action={action} className={styles.form}>
+      <div className={styles.filters}>
+        {MINI_GAME_FIELDS.map((field) => (
+          <TextField
+            key={field}
+            label={t(`fields.${field}`)}
+            name={field}
+            type="number"
+            inputMode="numeric"
+            min={field.startsWith('geo') ? 1 : 0}
+            required
+            defaultValue={rules[field]}
+          />
+        ))}
+      </div>
+      <SubmitButton variant="primary" pending={pending}>
+        {t('saveMiniGames')}
+      </SubmitButton>
+      <Result state={state} />
+    </form>
+  );
+}
+
+export function FeaturedShareForm({ rules }: { rules: GameRules }) {
+  const t = useTranslations('Admin.rules');
+  const [state, action, pending] = useActionState(saveFeaturedShare, null);
+  return (
+    <form action={action} className={styles.form}>
+      <TextField
+        label={t('fields.featuredSharePerMillion')}
+        name="featuredSharePerMillion"
+        inputMode="decimal"
+        required
+        defaultValue={asPercent(rules.featuredSharePerMillion)}
+        hint={t('featuredShareHint')}
+      />
+      <SubmitButton variant="primary" pending={pending}>
+        {t('saveFeaturedShare')}
+      </SubmitButton>
+      <Result state={state} />
+    </form>
+  );
+}
+
+export interface FeaturedChoices {
+  regions: string[];
+  departments: { code: string; name: string }[];
+}
+
+function CancelFeatured({ week }: { week: string }) {
+  const t = useTranslations('Admin.rules');
+  const [state, action, pending] = useActionState(cancelFeatured, null);
+  return (
+    <form action={action}>
+      <input type="hidden" name="week" value={week} />
+      <SubmitButton variant="secondary" pending={pending}>
+        {t('featuredCancel')}
+      </SubmitButton>
+      <Result state={state} />
+    </form>
+  );
+}
+
+/** The next weeks as they stand, the planned ones with a button back to the rotation, then the form to plan one. */
+export function FeaturedPlanForm({
+  upcoming,
+  choices,
+  defaultShare,
+}: {
+  upcoming: (UpcomingWeek & { label: string; themeName: string | null })[];
+  choices: FeaturedChoices;
+  defaultShare: number;
+}) {
+  const t = useTranslations('Admin.rules');
+  const [state, action, pending] = useActionState(planFeatured, null);
+  return (
+    <>
+      <div className={styles.tableWrap}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th scope="col">{t('featuredWeek')}</th>
+              <th scope="col">{t('featuredTheme')}</th>
+              <th scope="col">{t('featuredShare')}</th>
+              <th scope="col">
+                <span className="sr-only">{t('featuredActions')}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {upcoming.map((week) => (
+              <tr key={week.week}>
+                <th scope="row">{week.label}</th>
+                <td>
+                  {week.themeName ?? t('featuredNone')}
+                  {week.theme && !week.theme.planned && ` (${t('featuredRotation')})`}
+                </td>
+                <td>{week.theme ? `${asPercent(week.theme.sharePerMillion)} %` : '—'}</td>
+                <td>{week.theme?.planned && <CancelFeatured week={week.week} />}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <form action={action} className={styles.form}>
+        <div className={styles.filters}>
+          <div className="field">
+            <label htmlFor="featured-week">{t('featuredWeek')}</label>
+            <select id="featured-week" name="week" className="input" required>
+              {upcoming.map((week) => (
+                <option key={week.week} value={week.week}>
+                  {week.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="featured-theme">{t('featuredTheme')}</label>
+            <select id="featured-theme" name="theme" className="input" required>
+              <option value="unesco">{t('featuredUnesco')}</option>
+              <optgroup label={t('featuredRegions')}>
+                {choices.regions.map((region) => (
+                  <option key={region} value={`region:${region}`}>
+                    {region}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label={t('featuredDepartments')}>
+                {choices.departments.map((department) => (
+                  <option key={department.code} value={`department:${department.code}`}>
+                    {department.code} · {department.name}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+          </div>
+          <TextField
+            label={t('featuredShare')}
+            name="share"
+            inputMode="decimal"
+            required
+            defaultValue={asPercent(defaultShare || 250_000)}
+            hint={t('featuredShareHint')}
+          />
+        </div>
+        <SubmitButton variant="primary" pending={pending}>
+          {t('featuredPlan')}
+        </SubmitButton>
+        <Result state={state} />
+      </form>
+    </>
   );
 }

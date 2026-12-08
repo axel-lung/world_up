@@ -6,6 +6,7 @@ paths:
   - "map/**"
   - "scripts/build_france_map.py"
   - "src/lib/game/visit*"
+  - "src/components/games/GuessMap*"
 ---
 
 # Map
@@ -20,3 +21,4 @@ Decided on 2026-11-22 with a Claude Design mock-up (`Carte - Monuments.dc.html`,
 - **"Je suis ici"** (`VisitFlow`, one native modal `<dialog>` whose step changes): on the first visit on this device the reason for the position (remembered in `localStorage`), then the search, which watches the position (`watchPosition`, never a cached one) until one is precise enough or 20 s pass, then the server's answer: a refusal in the same bottom sheet (too far with the way there, imprecise, already visited, the day's limit, a trip too short, the position refused with how to allow it, in the app or a browser), or the card unlocked over the whole screen (it turns over, the stamp comes down, the `stamp` effect sounds). The sheet then shows the day of the visit; a visited pin wears a sage tick, and the filters gain "Visités". The stamp (`VisitStamp`) goes on the player's own cards only: `Card` and `CardRow` take `visitedAt`, which `listCollectionCards()` reads for the player's own collection only. The map sheet's history entry is pushed in a layout effect, before the flow's passive one: opened together (`?here=1`), the flow's entry stays on top.
 - On a phone the map fills the screen under its own head, above the tab bar (`--map-top`, measured: the site's header from 720 px); the department's and monument's sheets rise without a shade and Back closes them; "Liste" swaps the map for the list. From 720 px a panel on the left holds the filters, the sheet and the list.
 - Access: the home's menu tile, the collection's head ("Carte"), a card's page ("Voir sur la carte", `?card=<slug>`, which opens the map on it).
+- The drawing's projection both ways (`src/lib/map/projection.ts`, `project()`, `unproject()`, `frameOf()`) rebuilds `build_france_map.py`'s from the departments' boxes; "Où est-ce ?" places its guesses with it on `GuessMap` (see "Daily mini-games" in the game's rules). Redrawing the departments needs no change there.

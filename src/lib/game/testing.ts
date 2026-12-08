@@ -9,15 +9,20 @@ import {
   challengeClaims,
   challenges,
   collections,
+  dailyGeoRounds,
+  dailyRiddles,
   featuredBadges,
+  featuredWeeks,
   fusionCosts,
   fusions,
   gameRules,
+  geoGuesses,
   marketPrices,
   marketRules,
   notifications,
   rarityOdds,
   resaleValues,
+  riddleAttempts,
   series,
   streakRewards,
   trades,
@@ -100,6 +105,11 @@ export async function deleteTestData(collectionIds: number[], userIds: string[])
   await db.delete(cardVisits).where(inArray(cardVisits.collectionId, collectionIds));
   await db.delete(fusions).where(inArray(fusions.collectionId, collectionIds));
   await db.delete(fusionCosts).where(inArray(fusionCosts.collectionId, collectionIds));
+  await db.delete(riddleAttempts).where(inArray(riddleAttempts.collectionId, collectionIds));
+  await db.delete(dailyRiddles).where(inArray(dailyRiddles.collectionId, collectionIds));
+  await db.delete(geoGuesses).where(inArray(geoGuesses.collectionId, collectionIds));
+  await db.delete(dailyGeoRounds).where(inArray(dailyGeoRounds.collectionId, collectionIds));
+  await db.delete(featuredWeeks).where(inArray(featuredWeeks.collectionId, collectionIds));
   await db.delete(challengeClaims).where(inArray(challengeClaims.collectionId, collectionIds));
   await db.delete(weeklyChallenges).where(inArray(weeklyChallenges.collectionId, collectionIds));
   await db.delete(challenges).where(inArray(challenges.collectionId, collectionIds));

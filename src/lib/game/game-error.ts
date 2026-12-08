@@ -30,7 +30,12 @@ export type GameErrorCode =
   | 'fusionClosed'
   | 'notEnoughDuplicates'
   | 'challengeNotDone'
-  | 'challengeOver';
+  | 'challengeOver'
+  | 'riddleOver'
+  | 'riddleChoice'
+  | 'geoOver'
+  | 'geoRound'
+  | 'practiceExpired';
 
 export class GameError extends Error {
   constructor(readonly code: GameErrorCode) {

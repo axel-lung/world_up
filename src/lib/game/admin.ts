@@ -6,6 +6,7 @@ import {
   auditLog,
   cards,
   challenges,
+  featuredWeeks,
   fusionCosts,
   gameRules,
   marketPrices,
@@ -22,6 +23,7 @@ import { type OddsSet, validOdds } from './draw';
 import { type CatalogEntry, getChallengeCatalog } from './challenges';
 import {
   type ChallengeRules,
+  type FeaturedRules,
   type GameRules,
   getFusionCosts,
   getGameRules,
@@ -30,6 +32,7 @@ import {
   getResaleValues,
   getStreakRewards,
   type MarketRules,
+  type MiniGameRules,
   type PackRules,
   type PriceRange,
   type RepairRules,
@@ -37,16 +40,23 @@ import {
   visibleCardsByRarity,
 } from './rules';
 import type { StreakReward } from './streak';
+import { parisWeek } from './challenge';
+import type { FeaturedTheme } from './featured';
+import { featuredCounts } from './featured-weeks';
 import { tradeState } from './trades';
 
 // The back-office's changes to the game rules: one transaction each, with its
 // audit_log row. Odds are never updated: a change is a new dated set.
 
 export class RulesError extends Error {
-  constructor(readonly code: 'oddsSum' | 'oddsNoCards' | 'oddsInPast' | 'pricesOrder' | 'unchanged') {
+  constructor(
+    readonly code: 'oddsSum' | 'oddsNoCards' | 'oddsInPast' | 'pricesOrder' | 'unchanged' | 'featuredPast' | 'featuredNoCards',
+  ) {
     super(code);
   }
 }
+
+export type RulesErrorCode = RulesError['code'];
 
 function audit(tx: Transaction, adminId: string, action: string, collectionId: number, details: Record<string, unknown>) {
   return tx.insert(auditLog).values({ adminId, action, targetType: 'collection', targetId: String(collectionId), details });
@@ -57,7 +67,7 @@ export async function updateGameRules(
   database: Database,
   adminId: string,
   collectionId: number,
-  rules: PackRules | RepairRules | VisitRules | ChallengeRules,
+  rules: PackRules | RepairRules | VisitRules | ChallengeRules | FeaturedRules | MiniGameRules,
 ): Promise<void> {
   await database.transaction(async (tx) => {
     await tx.execute(sql`SELECT 1 FROM ${gameRules} WHERE ${gameRules.collectionId} = ${collectionId} FOR UPDATE`);
@@ -233,6 +243,46 @@ export async function publishOdds(
   await database.transaction(async (tx) => {
     await tx.insert(rarityOdds).values(RARITIES.map((rarity) => ({ collectionId, rarity, perMillion: odds[rarity], validFrom: from })));
     await audit(tx, adminId, 'odds.publish', collectionId, { validFrom: from.toISOString(), odds });
+  });
+}
+
+/**
+ * Plans a week's featured theme, or changes a week planned: only a week that
+ * hasn't begun, since a week begun keeps what it drew with. The theme must
+ * feature visible cards.
+ */
+export async function planFeaturedWeek(
+  database: Database,
+  adminId: string,
+  collectionId: number,
+  plan: FeaturedTheme & { week: string; sharePerMillion: number },
+  now: Date,
+): Promise<void> {
+  if (plan.week <= parisWeek(now) || parisWeek(new Date(`${plan.week}T12:00:00Z`)) !== plan.week) {
+    throw new RulesError('featuredPast');
+  }
+  const counts = await featuredCounts(database, collectionId, plan);
+  if (Object.values(counts).every((count) => count.featured === 0)) throw new RulesError('featuredNoCards');
+  await database.transaction(async (tx) => {
+    const row = { kind: plan.kind, value: plan.kind === 'unesco' ? null : plan.value, sharePerMillion: plan.sharePerMillion, planned: true };
+    await tx
+      .insert(featuredWeeks)
+      .values({ collectionId, week: plan.week, ...row })
+      .onConflictDoUpdate({ target: [featuredWeeks.collectionId, featuredWeeks.week], set: row });
+    await audit(tx, adminId, 'featured.plan', collectionId, { week: plan.week, ...row });
+  });
+}
+
+/** Gives a planned week that hasn't begun back to the rotation. */
+export async function cancelFeaturedWeek(database: Database, adminId: string, collectionId: number, week: string, now: Date) {
+  if (week <= parisWeek(now)) throw new RulesError('featuredPast');
+  await database.transaction(async (tx) => {
+    const removed = await tx
+      .delete(featuredWeeks)
+      .where(and(eq(featuredWeeks.collectionId, collectionId), eq(featuredWeeks.week, week)))
+      .returning({ week: featuredWeeks.week });
+    if (removed.length === 0) throw new RulesError('unchanged');
+    await audit(tx, adminId, 'featured.cancel', collectionId, { week });
   });
 }
 

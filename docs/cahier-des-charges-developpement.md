@@ -206,6 +206,9 @@ Les tables de jeu portent un `collection_id` dès la version 1, pour accueillir 
 | `card_visits` | joueur, collection, carte, date et heure de la visite | Les monuments débloqués sur place, un par carte et par joueur ; jamais la position |
 | `fusion_costs`, `fusions` | collection, rareté, doublons par fusion ; joueur, rareté donnée, carte obtenue, nouvelle, exemplaires donnés, clé d'idempotence, date | Coûts réglables dans `/admin/rules` ; historique des fusions |
 | `challenges`, `weekly_challenges`, `challenge_claims` | type, seuil, rareté, pièces, actif ; semaine, position et conditions copiées ; joueur, semaine, position, date | Catalogue des défis, tirage de la semaine, défis réclamés |
+| `featured_weeks` | collection, semaine, thème (région, département ou UNESCO), part des tirages, prévue ou rotation | Paquets à la une, publiés sur `/odds` |
+| `daily_riddles`, `riddle_attempts` | jour, carte, trois mauvais choix, point de focalisation ; joueur, jour, réponses données, trouvé, pièces | Énigme du jour |
+| `daily_geo_rounds`, `geo_guesses` | jour, position, carte ; joueur, jour, position, point placé, distance, points | Partie du jour de « Où est-ce ? » |
 | `coin_ledger` | joueur, montant (+/-), motif, référence, date | Registre jamais modifié ; solde = somme |
 | `rarity_odds` | collection, rareté, probabilité, valable à partir du | Historique publié sur la page Probabilités |
 | `subscriptions` | joueur, identifiant Stripe, statut, fin de période, résiliation demandée | Mise à jour par les webhooks Stripe |
@@ -258,7 +261,7 @@ Toute la logique de jeu s'exécute sur le serveur : le navigateur affiche, il ne
 
 - Une seule transaction SQL, avec un verrou par joueur : retrait d'un paquet, création de l'ouverture et de ses 5 cartes, mise à jour de la collection.
 - Une clé d'idempotence envoyée par le client : un double clic n'ouvre qu'un paquet.
-- Tirage de chaque carte en deux temps, avec un générateur cryptographique (`crypto.randomInt`) : une rareté selon les probabilités publiées, puis une carte au hasard parmi les cartes visibles de cette rareté.
+- Tirage de chaque carte en deux temps, avec un générateur cryptographique (`crypto.randomInt`) : une rareté selon les probabilités publiées, puis une carte au hasard parmi les cartes visibles de cette rareté. Pendant une semaine « à la une », une part fixe de ces tirages se fait parmi les monuments à la une de la rareté tirée (voir « Paquets à la une »).
 - Probabilités par défaut = part de chaque rareté dans le catalogue (0,25 % pour Légendaire…). Toute modification est datée, conservée et publiée.
 - Une carte masquée (lieu de mémoire, photo à revoir…) ne sort jamais d'un paquet.
 - Les doublons sont conservés (quantité + 1).
@@ -274,7 +277,7 @@ Toute la logique de jeu s'exécute sur le serveur : le navigateur affiche, il ne
 
 **Monnaie virtuelle**
 
-- Gains : ouverture d'un paquet gratuit (paramétrable), revente rapide d'un doublon (montant par rareté, paramétrable), succès, défis de la semaine, ventes aux enchères. Qu'un paquet payant rapporte aussi des pièces reviendrait à vendre de la monnaie virtuelle : à trancher avec l'avocat avant le lot 4.
+- Gains : ouverture d'un paquet gratuit (paramétrable), revente rapide d'un doublon (montant par rareté, paramétrable), succès, défis de la semaine, jeux du jour (énigme et carte), ventes aux enchères. Qu'un paquet payant rapporte aussi des pièces reviendrait à vendre de la monnaie virtuelle : à trancher avec l'avocat avant le lot 4.
 - Dépenses : les enchères (leur commission sort du jeu) et la réparation de la série de jours (ses pièces sortent du jeu).
 - Chaque mouvement est une ligne du registre ; le solde ne peut pas devenir négatif.
 - Aucun achat, aucun retrait, aucun transfert hors du jeu : les pièces ne passent d'un joueur à un autre que par les enchères.
@@ -308,6 +311,20 @@ Toute la logique de jeu s'exécute sur le serveur : le navigateur affiche, il ne
 - La progression est calculée à la lecture à partir de ce que le joueur a fait du lundi au dimanche. Un défi réussi se réclame (bouton « Réclamer ») pour ses pièces, cette semaine ou la suivante, une seule fois. Réclamer tous les défis de la semaine ajoute un paquet bonus à la réserve, même au-delà du maximum.
 - Nombre de défis par semaine, paquets bonus, seuils, pièces et défis actifs sont réglables dans le back-office et publiés sur `/rules`. Le défi des visites sur place est inactif au départ.
 - Page `/c/heritage/challenges`, depuis la vignette « Défis » du menu de l'accueil (famille « Jouer », à la place de « Classement », qui reste dans les chiffres de l'accueil et parmi les pastilles) et « À faire ».
+
+**Paquets à la une** (décidés le 08/12/2026)
+
+- Chaque semaine (du lundi au dimanche, heure de Paris), un thème est à la une : une région, un département ou les sites UNESCO. Les probabilités des raretés ne changent pas : une fois la rareté tirée, une part fixe des tirages (25 % par défaut) se fait parmi les monuments à la une de cette rareté, quand elle en a, et le reste parmi tous ses monuments.
+- L'équipe prévoit les semaines dans le back-office (`/admin/rules`) ; une semaine non prévue suit la rotation des régions, par ordre alphabétique, avec la part réglable (0 arrête la rotation). Une semaine commencée ne change plus ; chaque modification est journalisée.
+- `/odds` publie le thème de la semaine, sa part et la probabilité d'un monument donné, à la une ou non, ainsi que l'historique des semaines et celles déjà prévues. La page Paquets annonce le thème.
+
+**Jeux du jour** (décidés le 08/12/2026)
+
+- Page `/c/heritage/games`, depuis la vignette « Jeux » du menu de l'accueil (famille « Jouer », à la place de « Historique », qui reste sur la page Paquets) et « À faire » tant qu'un jeu du jour reste à faire. Les deux jeux changent à minuit (heure de Paris), sont les mêmes pour tous les joueurs et piochent parmi toutes les cartes visibles, possédées ou non : la photo et le nom d'un monument qu'il n'a pas encore sont alors montrés au joueur.
+- « Quel est ce monument ? » : un détail de la photo, découpé par le serveur (l'adresse de l'image ne nomme pas le monument, et le serveur ne sert que le niveau atteint), et quatre noms, de la même famille de monuments tant que possible. Chaque erreur élargit la photo. Trouvé au 1er, 2e ou 3e essai : 20, 10 ou 5 pièces (réglables), rien au 4e. Une seule récompense par jour.
+- « Où est-ce ? » : 5 photos par jour (réglable), à placer une à une sur la carte de France (départements de métropole et cinq départements d'outre-mer en encarts, sans noms). Chaque réponse rapporte jusqu'à 5 000 points selon la distance (5 000 à moins de 250 m, puis la moitié tous les 69 km environ) ; la partie terminée rapporte une pièce par tranche de 1 000 points (réglable). Le point placé est une réponse sur la carte, jamais la position du joueur.
+- Un entraînement illimité pour chacun des deux jeux, sans récompense et sans rien enregistrer : le monument voyage chiffré dans la page.
+- Les réponses du jour sont conservées (export du compte) ; les pièces gagnées sont au registre des pièces, une seule fois par jour et par jeu.
 
 **Anti-abus**
 
@@ -427,6 +444,7 @@ Le design system « World Up v2 » (socle Organic, crème et terracotta, Caprasi
 | `/c/heritage/wishlist` | Liste de souhaits | Connecté |
 | `/c/heritage/fusion` | Fusion des doublons | Connecté |
 | `/c/heritage/challenges` | Défis de la semaine | Connecté |
+| `/c/heritage/games` | Jeux du jour : « Quel est ce monument ? » (`/games/riddle`) et « Où est-ce ? » (`/games/geo`), et leurs entraînements (`/practice`) | Connecté |
 | `/c/heritage/series/[slug]` | Série | Connecté |
 | `/c/heritage/cards/[slug]` | Fiche carte | Public, référencée par Google |
 | `/c/heritage/friends/[pseudo]` | Collection d'un ami | Amis seulement |

@@ -7,6 +7,8 @@ import { requireAdmin } from '@/lib/admin';
 import { listAudit } from '@/lib/catalog/admin';
 import { DEFAULT_COLLECTION_SLUG } from '@/lib/collections';
 import { getChallengeCatalog } from '@/lib/game/challenges';
+import { weekSunday } from '@/lib/game/featured';
+import { featuredChoices, featuredPlace, upcomingFeaturedWeeks } from '@/lib/game/featured-weeks';
 import { PER_MILLION } from '@/lib/game/draw';
 import {
   currentOdds,
@@ -26,10 +28,13 @@ import { AuditTable } from '../AuditTable';
 import {
   ChallengeRulesForm,
   ChallengesForm,
+  FeaturedPlanForm,
+  FeaturedShareForm,
   FusionCostsForm,
   GameRulesForm,
   MarketPricesForm,
   MarketRulesForm,
+  MiniGameRulesForm,
   OddsForm,
   ResaleForm,
   StreakRepairForm,
@@ -63,6 +68,13 @@ export default async function AdminRulesPage() {
     getFusionCosts(db, collection.id),
     getChallengeCatalog(db, collection.id),
   ]);
+  const [upcoming, choices] = await Promise.all([upcomingFeaturedWeeks(collection.id, now, 12), featuredChoices(collection.id)]);
+  const day = (value: string) => format.dateTime(new Date(`${value}T12:00:00Z`), { dateStyle: 'medium', timeZone: 'Europe/Paris' });
+  const upcomingRows = upcoming.map((week) => ({
+    ...week,
+    label: t('featuredWeekValue', { from: day(week.week), to: day(weekSunday(week.week)) }),
+    themeName: week.theme ? (featuredPlace(week.theme) ?? t('featuredUnesco')) : null,
+  }));
   const empty = Object.fromEntries(RARITIES.map((rarity) => [rarity, 0])) as Record<(typeof RARITIES)[number], number>;
 
   return (
@@ -96,6 +108,21 @@ export default async function AdminRulesPage() {
         <p className={styles.muted}>{t('challengesIntro')}</p>
         <ChallengeRulesForm rules={rules} />
         <ChallengesForm catalog={catalog} />
+      </section>
+
+      <section className={styles.section} aria-labelledby="featured-heading">
+        <h2 id="featured-heading">{t('featuredHeading')}</h2>
+        <p className={styles.muted}>
+          {t.rich('featuredIntro', { link: (chunks) => <Link href="/odds#featured">{chunks}</Link> })}
+        </p>
+        <FeaturedShareForm rules={rules} />
+        <FeaturedPlanForm upcoming={upcomingRows} choices={choices} defaultShare={rules.featuredSharePerMillion} />
+      </section>
+
+      <section className={styles.section} aria-labelledby="minigames-heading">
+        <h2 id="minigames-heading">{t('miniGamesHeading')}</h2>
+        <p className={styles.muted}>{t('miniGamesIntro')}</p>
+        <MiniGameRulesForm rules={rules} />
       </section>
 
       <section className={styles.section} aria-labelledby="fusion-heading">

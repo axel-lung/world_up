@@ -148,6 +148,32 @@ export default async function RulesPage() {
         </ul>
       </section>
 
+      <section className={styles.section} aria-labelledby="games-heading">
+        <h2 id="games-heading">{t('gamesHeading')}</h2>
+        <ul>
+          <li>
+            {t('gamesRiddle', {
+              first: rules.riddleCoinsFirst,
+              second: rules.riddleCoinsSecond,
+              third: rules.riddleCoinsThird,
+            })}
+          </li>
+          <li>{t('gamesGeo', { rounds: rules.geoRoundsPerDay, points: rules.geoPointsPerCoin })}</li>
+          <li>{t('gamesSame')}</li>
+          <li>{t('gamesPractice')}</li>
+        </ul>
+      </section>
+
+      <section className={styles.section} aria-labelledby="featured-heading">
+        <h2 id="featured-heading">{t('featuredHeading')}</h2>
+        <ul>
+          <li>{t.rich('featuredHow', { odds: (chunks) => <Link href="/odds#featured">{chunks}</Link> })}</li>
+          {rules.featuredSharePerMillion > 0 && (
+            <li>{t('featuredRotation', { share: rules.featuredSharePerMillion / 10_000 })}</li>
+          )}
+        </ul>
+      </section>
+
       <section className={styles.section} aria-labelledby="visits-heading">
         <h2 id="visits-heading">{t('visitsHeading')}</h2>
         <ul>

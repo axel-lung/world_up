@@ -1,0 +1,19 @@
+/* The mini-games: one column, phone or not, like the challenges */
+main.page {
+  max-width: 600px;
+}
+
+.game {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.status {
+  color: var(--color-moss-text);
+  font-weight: 700;
+}
+
+.practiceLink {
+  align-self: flex-start;
+}

@@ -22,8 +22,20 @@ export type VisitRules = Pick<GameRules, 'visitRadiusMetres' | 'visitMaxAccuracy
 /** The weekly challenges: how many a week, and the bonus packs for claiming them all. */
 export type ChallengeRules = Pick<GameRules, 'challengesPerWeek' | 'challengeBonusPacks'>;
 
+/** Featured packs: the share of a draw made among the featured monuments in a week of the rotation. */
+export type FeaturedRules = Pick<GameRules, 'featuredSharePerMillion'>;
+
+/** The two daily mini-games: the riddle's coins by try, the map game's photos and coins. */
+export type MiniGameRules = Pick<
+  GameRules,
+  'riddleCoinsFirst' | 'riddleCoinsSecond' | 'riddleCoinsThird' | 'geoRoundsPerDay' | 'geoPointsPerCoin'
+>;
+
 /** The pack rules, which /admin/rules edits together. */
-export type PackRules = Omit<GameRules, keyof RepairRules | keyof VisitRules | keyof ChallengeRules>;
+export type PackRules = Omit<
+  GameRules,
+  keyof RepairRules | keyof VisitRules | keyof ChallengeRules | keyof FeaturedRules | keyof MiniGameRules
+>;
 
 /**
  * An active collection by its slug (the [collection] segment of the game's
@@ -55,6 +67,12 @@ export async function getGameRules(executor: Executor, collectionId: number): Pr
       visitsPerDay: gameRules.visitsPerDay,
       challengesPerWeek: gameRules.challengesPerWeek,
       challengeBonusPacks: gameRules.challengeBonusPacks,
+      featuredSharePerMillion: gameRules.featuredSharePerMillion,
+      riddleCoinsFirst: gameRules.riddleCoinsFirst,
+      riddleCoinsSecond: gameRules.riddleCoinsSecond,
+      riddleCoinsThird: gameRules.riddleCoinsThird,
+      geoRoundsPerDay: gameRules.geoRoundsPerDay,
+      geoPointsPerCoin: gameRules.geoPointsPerCoin,
     })
     .from(gameRules)
     .where(eq(gameRules.collectionId, collectionId));
