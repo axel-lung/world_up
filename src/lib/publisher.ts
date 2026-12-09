@@ -15,6 +15,7 @@ const FIELDS = {
   hostName: 'HOST_NAME',
   hostAddress: 'HOST_ADDRESS',
   hostPhone: 'HOST_PHONE',
+  hostUrl: 'HOST_URL',
 } as const;
 
 export type Publisher = Record<keyof typeof FIELDS, string | null>;

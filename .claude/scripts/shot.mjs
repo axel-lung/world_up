@@ -22,7 +22,6 @@ const MAILPIT = 'http://localhost:8025';
 const HELP = `Screenshots of the local site: node .claude/scripts/shot.mjs <route>... [options]
 
   --phone            a phone (Pixel 7, 412 px wide, touch); a 1280 x 800 screen otherwise
-  --dark | --light   force the theme (the theme cookie); the system's light by default
   --as <name>        as this test player, signed up on first use and reused afterwards
   --open <n>         open n of the player's packs first (needs --as)
   --collection <s>   the collection for --open (heritage)
@@ -32,7 +31,7 @@ const HELP = `Screenshots of the local site: node .claude/scripts/shot.mjs <rout
 
 Routes may be written without their leading slash (Git Bash rewrites "/x").
 Prints the path of each PNG, under .claude/run/shots/; read them to look.
-Example: shot.mjs c/heritage c/heritage/collection --as alice --open 3 --phone --dark`;
+Example: shot.mjs c/heritage c/heritage/collection --as alice --open 3 --phone`;
 
 /** Undoes Git Bash's rewriting of an argument that starts with a slash (see wu.mjs). */
 function routeArg(arg) {
@@ -45,13 +44,11 @@ function routeArg(arg) {
 }
 
 function parseArgs(argv) {
-  const options = { routes: [], phone: false, theme: null, as: null, open: 0, collection: 'heritage', full: false, motion: false, wait: 500 };
+  const options = { routes: [], phone: false, as: null, open: 0, collection: 'heritage', full: false, motion: false, wait: 500 };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === 'help' || arg === '--help') options.help = true;
     else if (arg === '--phone') options.phone = true;
-    else if (arg === '--dark') options.theme = 'dark';
-    else if (arg === '--light') options.theme = 'light';
     else if (arg === '--full') options.full = true;
     else if (arg === '--motion') options.motion = true;
     else if (arg === '--as') options.as = argv[++i];
@@ -183,7 +180,6 @@ async function main() {
       reducedMotion: options.motion ? 'no-preference' : 'reduce',
       ...(storageState ? { storageState } : {}),
     });
-    if (options.theme) await context.addCookies([{ name: 'theme', value: options.theme, url: BASE_URL }]);
     const page = await context.newPage();
     // What the dev overlay's "Issues" badge counts, said in words
     let problems = [];
@@ -201,7 +197,6 @@ async function main() {
       const name = [
         route.replace(/^\/|\/$/g, '').replace(/[^a-zA-Z0-9]+/g, '-') || 'home',
         options.phone ? 'phone' : 'wide',
-        options.theme ?? 'auto',
         options.as ? options.as.toLowerCase().replace(/[^a-z0-9]/g, '') : 'visitor',
       ].join('_');
       const file = path.join(SHOTS, `${name}.png`);

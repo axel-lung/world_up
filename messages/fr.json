@@ -15,7 +15,6 @@
     "learnMore": "Tout est expliqué dans les <rules>règles du jeu</rules>, et les chances de chaque rareté sur la page des <odds>probabilités</odds>.",
     "signup": "Créer un compte",
     "login": "Se connecter",
-    "play": "Jouer",
     "deleted": "Votre compte et ses données ont été supprimés."
   },
   "Auth": {
@@ -956,6 +955,8 @@
     "director": "Directeur de la publication",
     "hostTitle": "Hébergeur",
     "host": "Hébergeur",
+    "website": "Site",
+    "personal": "World Up est un site personnel et non commercial, créé par {name}.",
     "missing": "à compléter",
     "contentTitle": "Contenus",
     "content": "<p>Les cartes reprennent des données de Wikidata, des extraits de Wikipédia et des photos de Wikimedia Commons, sous les licences indiquées sur chaque carte et dans les <credits>sources et crédits</credits>. Les noms des monuments servent à les désigner : World Up n'est lié à aucun de leurs propriétaires ou gestionnaires.</p><p>Le nom World Up, l'interface, les illustrations et le code du site appartiennent à l'éditeur.</p>",

@@ -116,6 +116,6 @@ Whatever file is open, three of their rules always hold: the server decides ever
 
 ## Working here with Claude Code
 
-- `node .claude/scripts/wu.mjs`: the local stack (`status`, `up`, `down`, `restart`, `logs`), the tests (`test`, `test:db`, `e2e`, `check`), Mailpit (`mail`) and the dev database (`sql`). It runs Vitest from `C:\` and next dev and Playwright from `c:\`, with `PWD` set to match, so it works from Git Bash and PowerShell alike. Its logs live in `.claude/run/` (git-ignored).
-- `node .claude/scripts/shot.mjs`: screenshots of local pages, as a visitor or a test player (signed up once through Mailpit, packs opened on request), on a phone or a wide screen, in either theme, with the page's console errors.
+- `node .claude/scripts/wu.mjs`: the local stack (`status`, `up`, `down`, `restart`, `logs`), the tests (`test`, `test:db`, `e2e`, `check`), Mailpit (`mail`) and the dev database (`sql`); `.claude/settings.json` allows it without a prompt and wires the hook that redirects direct calls to it. It runs Vitest from `C:\` and next dev and Playwright from `c:\`, with `PWD` set to match, so it works from Git Bash and PowerShell alike. Its logs live in `.claude/run/` (git-ignored).
+- `node .claude/scripts/shot.mjs`: screenshots of local pages, as a visitor or a test player (signed up once through Mailpit, packs opened on request), on a phone or a wide screen, with the page's console errors.
 - Skills (`.claude/skills/`): `local-dev` (the stack and screenshots), `verify` (which checks a change needs), `schema-change` (migrations, seeds, tunable rules), `record-decision` (where a decision is written down).

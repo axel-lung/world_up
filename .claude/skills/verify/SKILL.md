@@ -21,9 +21,9 @@ node .claude/scripts/wu.mjs check          # lint + typecheck + unit tests, full
 | --- | --- |
 | `src/db/schema.ts` | `npm run db:generate -- --name <change>`, check the SQL in `drizzle/`, `wu up` (applies it), `wu check --db`. CI fails if the schema and the migrations disagree. |
 | `drizzle/*.sql` written by hand (seeds, data) | `wu up`, then `wu sql` to look at the rows, `wu check --db` |
-| `src/lib/game/**`, `src/lib/social/**`, `src/lib/notifications/**`, `src/lib/players/**`, `src/lib/map/**`, `src/lib/catalog/**`, `src/lib/account-retention.ts`, auth | `wu check --db`, or the matching `*.db.test.ts` alone: `wu test:db src/lib/game/trades.db.test.ts` |
+| `src/lib/game/**`, `src/lib/social/**`, `src/lib/notifications/**`, `src/lib/players/**`, `src/lib/map/**`, `src/lib/catalog/**`, `src/lib/account-retention.ts`, `src/lib/beta-signups.ts`, auth | `wu check --db`, or the matching `*.db.test.ts` alone: `wu test:db src/lib/game/trades.db.test.ts` |
 | `scripts/*.py` | `wu check --py` |
-| pages, components, CSS | screenshots (`shot.mjs`, phone and wide, light and dark) and the area's e2e spec, below |
+| pages, components, CSS | screenshots (`shot.mjs`, phone and wide) and the area's e2e spec, below |
 | `src/worker/**`, e-mails | `wu restart worker`, then trigger the job and read `wu logs worker` / `wu mail` |
 | `Dockerfile`, `docker-compose.yml`, `esbuild.config.mjs`, `src/entrypoints/**` | `npm run build`; for the stack itself, CLAUDE.md's "Commands" explains how to reproduce CI's compose job locally |
 | `android/**`, `capacitor.config.ts` | not buildable here without Android Studio: `android/README.md`, or the `android.yml` workflow (a pull request builds it unsigned) |
@@ -53,8 +53,10 @@ node .claude/scripts/wu.mjs e2e --workers=1 e2e/map.spec.ts    # rerun failures 
 | phone layout, tab bar | `mobile.spec.ts` |
 | friends, a friend's collection, trades | `social.spec.ts` |
 | Web Push, service worker; the app's notification prompt | `push.spec.ts`, `app-push-prompt.spec.ts` |
-| theme switch | `theme.spec.ts` |
+| the single vitrail theme | `theme.spec.ts` |
 | wishlist | `wishlist.spec.ts` |
+
+No spec covers yet the features of 2026-12-07 and 2026-12-08: fusion, weekly challenges, featured weeks, the daily mini-games (`/games`) and `/beta`. Their logic has unit and database tests (`fusions`, `challenges`, `featured`, `minigames`, `riddle`, `geo-game`, `practice-token`, `beta-signups`). A change to their pages needs screenshots, and a new spec (`fusion.spec.ts`, `games.spec.ts`...) is welcome when the flow is worth it: add its row here.
 
 Reading failures:
 - A test that times out on a click or a heading locally, then passes alone with `--workers=1`, met a page compiled cold. That's not a bug. CI runs against `next start` and doesn't see it.

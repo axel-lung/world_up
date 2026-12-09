@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { GoogleAppPrompt } from '@/components/account/GoogleButton';
 import { EmblemIcon } from '@/components/collection/Emblem';
@@ -6,16 +7,17 @@ import { ButtonLink } from '@/components/ui/Button';
 import { Notice } from '@/components/ui/Notice';
 import { StoneArch } from '@/components/ui/StoneArch';
 import { DEFAULT_COLLECTION_SLUG, PLAYER_HOME } from '@/lib/collections';
-import { gamePath } from '@/lib/game/paths';
 import { getActiveCollection } from '@/lib/game/rules';
 import { getSession } from '@/lib/session';
 import { googleSignInEnabled } from '@/lib/sign-in-methods';
 import styles from './page.module.css';
 
+// The welcome page is the visitors': a signed-in player (the app's launch
+// included) goes straight to the game's home.
 export default async function HomePage({ searchParams }: PageProps<'/'>) {
+  if (await getSession()) redirect(PLAYER_HOME);
   const t = await getTranslations('HomePage');
-  const [session, collection, { deleted }] = await Promise.all([
-    getSession(),
+  const [collection, { deleted }] = await Promise.all([
     getActiveCollection(DEFAULT_COLLECTION_SLUG),
     searchParams,
   ]);
@@ -47,22 +49,14 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
         <p className={styles.lead}>{t('intro')}</p>
       </div>
       {/* In the app, its first launch offers the phone's Google accounts */}
-      {!session && googleSignInEnabled() && <GoogleAppPrompt home={PLAYER_HOME} />}
+      {googleSignInEnabled() && <GoogleAppPrompt home={PLAYER_HOME} />}
       <div className={styles.actions}>
-        {session ? (
-          <ButtonLink href={gamePath(DEFAULT_COLLECTION_SLUG).home} variant="primary" size="large" block>
-            {t('play')}
-          </ButtonLink>
-        ) : (
-          <>
-            <ButtonLink href="/signup" variant="primary" size="large" block>
-              {t('signup')}
-            </ButtonLink>
-            <ButtonLink href="/login" size="large" block>
-              {t('login')}
-            </ButtonLink>
-          </>
-        )}
+        <ButtonLink href="/signup" variant="primary" size="large" block>
+          {t('signup')}
+        </ButtonLink>
+        <ButtonLink href="/login" size="large" block>
+          {t('login')}
+        </ButtonLink>
         <p className={styles.learnMore}>
           {t.rich('learnMore', {
             rules: (chunks) => <Link href="/rules">{chunks}</Link>,

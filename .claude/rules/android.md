@@ -9,6 +9,8 @@ paths:
   - "src/components/layout/NativeApp.tsx"
   - "src/app/manifest.ts"
   - "src/app/.well-known/**"
+  - "src/app/**/beta/**"
+  - "src/lib/beta-signups*"
   - "public/icons/**"
   - "design/logo/**"
   - ".github/workflows/android.yml"

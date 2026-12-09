@@ -24,6 +24,7 @@ export default async function LegalNoticePage() {
       {rows.map(([label, text]) => [<dt key={`${label}-dt`}>{label}</dt>, <dd key={`${label}-dd`}>{text}</dd>])}
     </dl>
   );
+  const optional = (label: string, text: ReactNode): [string, ReactNode][] => (text ? [[label, text]] : []);
 
   return (
     <LegalPage
@@ -33,15 +34,21 @@ export default async function LegalNoticePage() {
         {
           id: 'publisher',
           title: t('publisherTitle'),
-          body: details([
-            [t('publisher'), value(publisher.name)],
-            [t('address'), value(publisher.address)],
-            [t('registration'), value(publisher.registration)],
-            ...(publisher.vat ? [[t('vat'), publisher.vat] as [string, string]] : []),
-            [t('phone'), value(publisher.phone)],
-            [t('email'), publisher.email ? <a href={`mailto:${publisher.email}`}>{publisher.email}</a> : value(null)],
-            [t('director'), value(publisher.director)],
-          ]),
+          body: (
+            <>
+              <p>{t('personal', { name: publisher.name ?? t('missing') })}</p>
+              {details([
+                [t('publisher'), value(publisher.name)],
+                [t('address'), value(publisher.address)],
+                // A personal site has no registration nor VAT number
+                ...optional(t('registration'), publisher.registration),
+                ...optional(t('vat'), publisher.vat),
+                [t('phone'), value(publisher.phone)],
+                [t('email'), publisher.email ? <a href={`mailto:${publisher.email}`}>{publisher.email}</a> : value(null)],
+                [t('director'), value(publisher.director)],
+              ])}
+            </>
+          ),
         },
         {
           id: 'host',
@@ -50,6 +57,14 @@ export default async function LegalNoticePage() {
             [t('host'), value(publisher.hostName)],
             [t('address'), value(publisher.hostAddress)],
             [t('phone'), value(publisher.hostPhone)],
+            ...optional(
+              t('website'),
+              publisher.hostUrl && (
+                <a href={publisher.hostUrl} rel="noopener">
+                  {publisher.hostUrl}
+                </a>
+              ),
+            ),
           ]),
         },
         { id: 'content', title: t('contentTitle'), body: t.rich('content', tags) },

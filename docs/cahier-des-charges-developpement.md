@@ -403,7 +403,7 @@ Stripe gère tous les paiements, et ses webhooks font foi : un paquet acheté n'
 - Pas de paquet payant pour les joueurs résidant en Belgique, où la commission des jeux de hasard assimile les « loot boxes » payantes à des jeux de hasard (à confirmer par l'avocat).
 - Les échanges et les enchères rendent les cartes cessibles d'un compte à l'autre. Tant que tous les paquets sont gratuits, le joueur ne fait aucun « sacrifice financier » : pas de JONUM, d'où leur ouverture sans attendre l'avocat (décision du 22 octobre 2026). Des paquets payants feraient de ces cartes des « objets numériques monétisables » (loi SREN, art. 40 ; décret n° 2026-60), un régime soumis à déclaration auprès de l'ANJ : la combinaison des paquets payants et des cartes cessibles est à examiner avec l'avocat avant le lot 4.
 
-**Pages obligatoires** : mentions légales, CGU et politique de confidentialité (écrites au lot 3 : elles doivent exister avant que le site ne s'ouvre à quiconque), CGV (lot 4), probabilités, sources et crédits. Les coordonnées de l'éditeur et de l'hébergeur viennent du fichier .env du serveur. Une nouvelle version des CGU est présentée au joueur à sa visite suivante, et il l'accepte pour continuer à jouer.
+**Pages obligatoires** : mentions légales, CGU et politique de confidentialité (écrites au lot 3 : elles doivent exister avant que le site ne s'ouvre à quiconque), CGV (lot 4), probabilités, sources et crédits. Les coordonnées de l'éditeur et de l'hébergeur viennent du fichier .env du serveur. Les mentions légales présentent World Up comme un site personnel et non commercial, créé par son éditeur, sans immatriculation ni TVA (décidé le 2026-12-09) ; l'hébergeur est Ikoula (IKOULA NET), avec un lien vers son site. Une nouvelle version des CGU est présentée au joueur à sa visite suivante, et il l'accepte pour continuer à jouer.
 
 **Cookies** : sans traceur publicitaire et avec une mesure d'audience exemptée de consentement (configuration CNIL), un simple bandeau d'information suffit. Sinon, refuser doit être aussi simple qu'accepter.
 
@@ -434,7 +434,7 @@ Le design system « World Up v2 » (socle Organic, crème et terracotta, Caprasi
 
 | Adresse | Page | Accès |
 | --- | --- | --- |
-| `/` | Accueil visiteur | Public |
+| `/` | Accueil visiteur (un joueur connecté va directement à l'accueil du jeu, `/c/heritage`, décidé le 2026-12-09) | Public |
 | `/signup`, `/login` | Comptes | Public |
 | `/c/heritage` | Accueil joueur | Connecté |
 | `/c/heritage/open` | Ouverture de paquet | Connecté |
@@ -563,7 +563,7 @@ La version 2 (deuxième collection, variante brillante, statistiques) fera l'obj
 **Questions ouvertes**
 
 - Prix de l'abonnement et du paquet à l'unité, et avantages exacts de l'abonnement.
-- Statut juridique (micro-entreprise ou société) : il conditionne Stripe, la TVA et les mentions légales.
+- Statut juridique (micro-entreprise ou société) : il conditionne Stripe, la TVA et les mentions légales. D'ici là, le site est personnel et non commercial (2026-12-09) : les paiements devront changer ces mentions.
 - Domaines nationaux : demander l'autorisation des gestionnaires (Centre des monuments nationaux, établissements publics de Chambord, de Versailles…), ou faire confirmer par l'avocat que l'exception culturelle de l'article L621-42 couvre le jeu.
 - Disponibilité des noms « World Up » et « Patrimoine de France » comme marques (INPI, EUIPO).
 - Statistiques de jeu sur les cartes et variante brillante : oui ou non ?
