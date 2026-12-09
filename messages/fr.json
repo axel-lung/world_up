@@ -1026,7 +1026,7 @@
     "missing": "à compléter",
     "controller": {
       "title": "Responsable du traitement",
-      "body": "<p>{publisher}, {address}. Pour toute question sur vos données, ou pour exercer vos droits : <mail>{email}</mail>.</p>"
+      "body": "<p>{publisher}{hasAddress, select, yes {, {address}} other {}}. Pour toute question sur vos données, ou pour exercer vos droits : <mail>{email}</mail>.</p>"
     },
     "collected": {
       "title": "Les données collectées",

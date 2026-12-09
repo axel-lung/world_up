@@ -39,11 +39,12 @@ export default async function LegalNoticePage() {
               <p>{t('personal', { name: publisher.name ?? t('missing') })}</p>
               {details([
                 [t('publisher'), value(publisher.name)],
-                [t('address'), value(publisher.address)],
-                // A personal site has no registration nor VAT number
+                // A personal site may keep its creator's address and phone
+                // private (LCEN, art. 6), and has no registration nor VAT number
+                ...optional(t('address'), publisher.address),
                 ...optional(t('registration'), publisher.registration),
                 ...optional(t('vat'), publisher.vat),
-                [t('phone'), value(publisher.phone)],
+                ...optional(t('phone'), publisher.phone),
                 [t('email'), publisher.email ? <a href={`mailto:${publisher.email}`}>{publisher.email}</a> : value(null)],
                 [t('director'), value(publisher.director)],
               ])}

@@ -34,7 +34,8 @@ export default async function PrivacyPage() {
   const values = {
     ...legalTags(publisher.email),
     publisher: publisher.name ?? missing,
-    address: publisher.address ?? missing,
+    address: publisher.address ?? '',
+    hasAddress: publisher.address ? 'yes' : 'no',
     email: publisher.email ?? missing,
     host: publisher.hostName ?? missing,
   };
