@@ -11,13 +11,16 @@ import { GameError } from './game-error';
 import { geoCoins, geoScore, validPoint } from './geo-game';
 import { openPractice, sealPractice } from './practice-token';
 import { getGameRules } from './rules';
+import { roundDeadline, roundExpired, roundRemainingMs } from './round-clock';
 import { parisDay } from './streak';
 
 // "Où est-ce ?" (decided on 2026-12-08): each Paris day, game_rules.
 // geo_rounds_per_day photos of monuments, the same for every player, drawn on
 // the day's first read among the visible cards with a photo and a point in a
 // department the map draws (the metropolitan ones and the five overseas). The
-// player places each on the map of France, one after the other; a guess
+// player places each on the map of France, one after the other, within
+// game_rules.minigame_round_seconds of its showing (decided on 2026-12-09:
+// a photo whose time runs out scores 0); a guess
 // scores up to 5,000 points by its distance (geo-game.ts), and the day's last
 // one credits a coin per game_rules.geo_points_per_coin points. The point
 // placed is a guess on the map, never the player's position. The practice
@@ -131,8 +134,9 @@ async function readAnswers(executor: Executor, ids: number[]) {
 
 export interface GeoRoundResult {
   position: number;
-  guess: { latitude: number; longitude: number };
-  distanceMetres: number;
+  /** Null when the photo's time ran out before a point was sent. */
+  guess: { latitude: number; longitude: number } | null;
+  distanceMetres: number | null;
   score: number;
   answer: GeoAnswer;
 }
@@ -141,15 +145,32 @@ export interface GeoDayView {
   day: string;
   rounds: number;
   results: GeoRoundResult[];
-  /** The photo to place now, from 1; null once all are. */
+  /** The photo to play now, from 1; null once all are placed. */
   next: number | null;
+  /** Whether the next photo is shown and its clock runs; false while it waits for the player. */
+  running: boolean;
+  /** The milliseconds left on the running photo's clock. */
+  remainingMs: number;
+  /** The seconds a photo lasts. */
+  seconds: number;
   total: number;
   /** Credited once the day's last photo is placed. */
   coins: number;
   pointsPerCoin: number;
 }
 
-async function playerGuesses(executor: Executor, userId: string, collectionId: number, day: string) {
+interface GuessRow {
+  position: number;
+  latitude: number | null;
+  longitude: number | null;
+  distanceMetres: number | null;
+  score: number;
+  /** When the photo was shown: its clock runs from there. */
+  createdAt: Date;
+  finishedAt: Date | null;
+}
+
+async function playerGuesses(executor: Executor, userId: string, collectionId: number, day: string): Promise<GuessRow[]> {
   return executor
     .select({
       position: geoGuesses.position,
@@ -157,26 +178,119 @@ async function playerGuesses(executor: Executor, userId: string, collectionId: n
       longitude: geoGuesses.longitude,
       distanceMetres: geoGuesses.distanceMetres,
       score: geoGuesses.score,
+      createdAt: geoGuesses.createdAt,
+      finishedAt: geoGuesses.finishedAt,
     })
     .from(geoGuesses)
     .where(and(eq(geoGuesses.userId, userId), eq(geoGuesses.collectionId, collectionId), eq(geoGuesses.day, day)))
     .orderBy(asc(geoGuesses.position));
 }
 
-/** Today's game as the player stands with it; null when no card can be played. */
+const guessKey = (userId: string, collectionId: number, day: string, position: number) =>
+  and(eq(geoGuesses.userId, userId), eq(geoGuesses.collectionId, collectionId), eq(geoGuesses.day, day), eq(geoGuesses.position, position));
+
+const lockPlayerDay = (tx: Transaction, userId: string, collectionId: number, day: string) =>
+  tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`geo:${userId}:${collectionId}:${day}`}, 0))`);
+
+/** A photo shown whose time ran out, not sent. */
+const runOut = (row: GuessRow, seconds: number, now: Date) => row.finishedAt === null && roundExpired(row.createdAt, seconds, now);
+
+/**
+ * Finishes a photo, under the lock on the player's day: with the point sent,
+ * or without (time run out) for 0. The day's last one credits the day's
+ * coins (reason `geo_game`, referenced "<collection ID>:<day>").
+ */
+async function finishRound(
+  tx: Transaction,
+  input: {
+    userId: string;
+    collectionId: number;
+    day: string;
+    row: GuessRow;
+    rows: GuessRow[];
+    rounds: number;
+    point: { latitude: number; longitude: number } | null;
+    answer: GeoAnswer;
+    finishedAt: Date;
+    now: Date;
+  },
+) {
+  const { userId, collectionId, day, row, rows, rounds, point, answer, finishedAt, now } = input;
+  const distance = point ? Math.round(distanceMetres([point.latitude, point.longitude], [answer.latitude, answer.longitude])) : null;
+  const score = distance === null ? 0 : geoScore(distance);
+  await tx
+    .update(geoGuesses)
+    .set({ latitude: point?.latitude ?? null, longitude: point?.longitude ?? null, distanceMetres: distance, score, finishedAt })
+    .where(guessKey(userId, collectionId, day, row.position));
+  const finished = rows.filter((other) => other.position !== row.position && other.finishedAt !== null);
+  const last = finished.length + 1 >= rounds;
+  let coins = 0;
+  if (last) {
+    const total = finished.reduce((sum, other) => sum + other.score, score);
+    coins = geoCoins(total, (await getGameRules(tx, collectionId)).geoPointsPerCoin);
+    if (coins > 0) {
+      await addCoins(tx, {
+        userId,
+        collectionId,
+        amount: coins,
+        reason: 'geo_game',
+        reference: `${collectionId}:${day}`,
+        details: { day, points: total },
+        now,
+      });
+    }
+  }
+  const result: GeoRoundResult = { position: row.position, guess: point, distanceMetres: distance, score, answer };
+  return { ...result, coins, last };
+}
+
+/** Records the photo of the player's day whose time ran out unsent, under the lock on the day. */
+async function settleRunOut(tx: Transaction, userId: string, collectionId: number, day: string, seconds: number, now: Date) {
+  const rows = await playerGuesses(tx, userId, collectionId, day);
+  const late = rows.find((row) => runOut(row, seconds, now));
+  if (!late) return rows;
+  const rounds = await readRounds(tx, collectionId, day);
+  const cardId = rounds.find((round) => round.position === late.position)!.cardId;
+  const answer = (await readAnswers(tx, [cardId])).get(cardId)!;
+  await finishRound(tx, {
+    userId,
+    collectionId,
+    day,
+    row: late,
+    rows,
+    rounds: rounds.length,
+    point: null,
+    answer,
+    finishedAt: roundDeadline(late.createdAt, seconds),
+    now,
+  });
+  return playerGuesses(tx, userId, collectionId, day);
+}
+
+/** Today's game as the player stands with it, a photo run out of time recorded; null when no card can be played. */
 export async function getGeoDayView(userId: string, collectionId: number, now: Date): Promise<GeoDayView | null> {
   const day = parisDay(now);
-  const [rounds, rules, guesses] = await Promise.all([
+  const [rounds, rules, read] = await Promise.all([
     ensureGeoDay(db, collectionId, day),
     getGameRules(db, collectionId),
     playerGuesses(db, userId, collectionId, day),
   ]);
   if (rounds.length === 0) return null;
+  const seconds = rules.minigameRoundSeconds;
+  let guesses = read;
+  if (guesses.some((row) => runOut(row, seconds, now))) {
+    guesses = await db.transaction(async (tx) => {
+      await lockPlayerDay(tx, userId, collectionId, day);
+      return settleRunOut(tx, userId, collectionId, day, seconds, now);
+    });
+  }
   const byPosition = new Map(rounds.map((round) => [round.position, round.cardId]));
-  const answers = await readAnswers(db, guesses.map((guess) => byPosition.get(guess.position)!).filter(Boolean));
-  const results = guesses.map((guess) => ({
+  const finished = guesses.filter((guess) => guess.finishedAt !== null);
+  const current = guesses.find((guess) => guess.finishedAt === null) ?? null;
+  const answers = await readAnswers(db, finished.map((guess) => byPosition.get(guess.position)!).filter(Boolean));
+  const results = finished.map((guess) => ({
     position: guess.position,
-    guess: { latitude: guess.latitude, longitude: guess.longitude },
+    guess: guess.latitude !== null && guess.longitude !== null ? { latitude: guess.latitude, longitude: guess.longitude } : null,
     distanceMetres: guess.distanceMetres,
     score: guess.score,
     answer: answers.get(byPosition.get(guess.position)!)!,
@@ -188,107 +302,107 @@ export async function getGeoDayView(userId: string, collectionId: number, now: D
     rounds: rounds.length,
     results,
     next: done ? null : results.length + 1,
+    running: current !== null,
+    remainingMs: current ? roundRemainingMs(current.createdAt, seconds, now) : 0,
+    seconds,
     total,
     coins: done ? geoCoins(total, rules.geoPointsPerCoin) : 0,
     pointsPerCoin: rules.geoPointsPerCoin,
   };
 }
 
-/** Whether the player placed all of today's photos: what the home counts. */
+/** Whether the player played all of today's photos, the last one's time run out included: what the home counts. */
 export async function geoDayDone(userId: string, collectionId: number, now: Date): Promise<boolean> {
   const day = parisDay(now);
-  const [[rounds], [guesses]] = await Promise.all([
+  const [[rounds], guesses, rules] = await Promise.all([
     db
       .select({ count: sql<number>`count(*)::int` })
       .from(dailyGeoRounds)
       .where(and(eq(dailyGeoRounds.collectionId, collectionId), eq(dailyGeoRounds.day, day))),
-    db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(geoGuesses)
-      .where(and(eq(geoGuesses.userId, userId), eq(geoGuesses.collectionId, collectionId), eq(geoGuesses.day, day))),
+    playerGuesses(db, userId, collectionId, day),
+    getGameRules(db, collectionId),
   ]);
-  return rounds.count > 0 && guesses.count >= rounds.count;
+  const played = guesses.filter((row) => row.finishedAt !== null || runOut(row, rules.minigameRoundSeconds, now)).length;
+  return rounds.count > 0 && played >= rounds.count;
 }
 
 /**
- * Places today's next photo, under a lock on the player's day: a photo is
- * placed once and in order (a form sent twice changes nothing). The last one
- * credits the day's coins (reason `geo_game`, referenced "<collection ID>:<day>").
+ * Shows today's next photo: its clock runs from now. The photos come in
+ * order, one at a time; showing the one already running changes nothing.
  */
-export async function guessGeo(
+export async function startGeoRound(
   database: Database,
-  input: { userId: string; collectionId: number; day: string; position: number; latitude: number; longitude: number; now: Date },
-): Promise<GeoRoundResult & { coins: number; last: boolean }> {
-  const { userId, collectionId, day, position, latitude, longitude, now } = input;
+  input: { userId: string; collectionId: number; day: string; position: number; now: Date },
+): Promise<void> {
+  const { userId, collectionId, day, position, now } = input;
   if (day !== parisDay(now)) throw new GameError('geoOver');
-  if (!validPoint(latitude, longitude)) throw new GameError('geoRound');
-  return database.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`geo:${userId}:${collectionId}:${day}`}, 0))`);
-    const rounds = await readRounds(tx, collectionId, day);
-    const round = rounds.find((entry) => entry.position === position);
-    if (!round) throw new GameError('geoRound');
-    const guesses = await playerGuesses(tx, userId, collectionId, day);
-    const answer = (await readAnswers(tx, [round.cardId])).get(round.cardId)!;
-    const already = guesses.find((guess) => guess.position === position);
-    if (already) {
-      return {
-        position,
-        guess: { latitude: already.latitude, longitude: already.longitude },
-        distanceMetres: already.distanceMetres,
-        score: already.score,
-        answer,
-        coins: 0,
-        last: guesses.length >= rounds.length,
-      };
-    }
-    if (position !== guesses.length + 1) throw new GameError('geoRound');
-    const distance = Math.round(distanceMetres([latitude, longitude], [answer.latitude, answer.longitude]));
-    const score = geoScore(distance);
-    await tx.insert(geoGuesses).values({
-      userId,
-      collectionId,
-      day,
-      position,
-      latitude,
-      longitude,
-      distanceMetres: distance,
-      score,
-      createdAt: now,
-    });
-    const last = guesses.length + 1 >= rounds.length;
-    let coins = 0;
-    if (last) {
-      const total = guesses.reduce((sum, guess) => sum + guess.score, score);
-      coins = geoCoins(total, (await getGameRules(tx, collectionId)).geoPointsPerCoin);
-      if (coins > 0) {
-        await addCoins(tx, {
-          userId,
-          collectionId,
-          amount: coins,
-          reason: 'geo_game',
-          reference: `${collectionId}:${day}`,
-          details: { day, points: total },
-          now,
-        });
-      }
-    }
-    return { position, guess: { latitude, longitude }, distanceMetres: distance, score, answer, coins, last };
+  const rounds = await ensureGeoDay(database, collectionId, day);
+  if (!rounds.some((round) => round.position === position)) throw new GameError('geoRound');
+  const { minigameRoundSeconds: seconds } = await getGameRules(database, collectionId);
+  await database.transaction(async (tx) => {
+    await lockPlayerDay(tx, userId, collectionId, day);
+    const rows = await settleRunOut(tx, userId, collectionId, day, seconds, now);
+    if (rows.some((row) => row.position === position)) return;
+    if (rows.some((row) => row.finishedAt === null) || position !== rows.length + 1) throw new GameError('geoRound');
+    await tx.insert(geoGuesses).values({ userId, collectionId, day, position, score: 0, createdAt: now });
   });
 }
 
-/** The photo of one of today's rounds, once the rounds before it are placed: the photo route shows no further. */
+/**
+ * Sends the point placed for today's running photo, or none when its time ran
+ * out (null), under a lock on the player's day. A point arriving after the
+ * photo's clock (and its grace) counts as none. A photo is finished once (a
+ * form sent twice changes nothing); the last one credits the day's coins.
+ */
+export async function guessGeo(
+  database: Database,
+  input: { userId: string; collectionId: number; day: string; position: number; point: { latitude: number; longitude: number } | null; now: Date },
+): Promise<GeoRoundResult & { coins: number; last: boolean; late: boolean }> {
+  const { userId, collectionId, day, position, now } = input;
+  if (day !== parisDay(now)) throw new GameError('geoOver');
+  if (input.point && !validPoint(input.point.latitude, input.point.longitude)) throw new GameError('geoRound');
+  return database.transaction(async (tx) => {
+    await lockPlayerDay(tx, userId, collectionId, day);
+    // One query at a time: a transaction holds one connection
+    const rounds = await readRounds(tx, collectionId, day);
+    const rows = await playerGuesses(tx, userId, collectionId, day);
+    const rules = await getGameRules(tx, collectionId);
+    const round = rounds.find((entry) => entry.position === position);
+    if (!round) throw new GameError('geoRound');
+    const row = rows.find((entry) => entry.position === position);
+    if (!row) throw new GameError('geoNotStarted');
+    const answer = (await readAnswers(tx, [round.cardId])).get(round.cardId)!;
+    if (row.finishedAt) {
+      const guess = row.latitude !== null && row.longitude !== null ? { latitude: row.latitude, longitude: row.longitude } : null;
+      const last = rows.every((entry) => entry.finishedAt !== null) && rows.length >= rounds.length;
+      return { position, guess, distanceMetres: row.distanceMetres, score: row.score, answer, coins: 0, last, late: false };
+    }
+    const late = roundExpired(row.createdAt, rules.minigameRoundSeconds, now);
+    const outcome = await finishRound(tx, {
+      userId,
+      collectionId,
+      day,
+      row,
+      rows,
+      rounds: rounds.length,
+      point: late ? null : input.point,
+      answer,
+      finishedAt: late ? roundDeadline(row.createdAt, rules.minigameRoundSeconds) : now,
+      now,
+    });
+    return { ...outcome, late };
+  });
+}
+
+/** The photo of one of today's rounds, once it is shown: the photo route shows none ahead of its clock. */
 export async function geoRoundPhoto(userId: string, collectionId: number, day: string, position: number): Promise<string | null> {
   const [round] = await db
     .select({ image: cards.photoImage })
     .from(dailyGeoRounds)
+    .innerJoin(geoGuesses, and(eq(geoGuesses.collectionId, dailyGeoRounds.collectionId), eq(geoGuesses.day, dailyGeoRounds.day), eq(geoGuesses.position, dailyGeoRounds.position), eq(geoGuesses.userId, userId)))
     .innerJoin(cards, eq(cards.id, dailyGeoRounds.cardId))
     .where(and(eq(dailyGeoRounds.collectionId, collectionId), eq(dailyGeoRounds.day, day), eq(dailyGeoRounds.position, position)));
-  if (!round?.image) return null;
-  const [{ placed }] = await db
-    .select({ placed: sql<number>`count(*)::int` })
-    .from(geoGuesses)
-    .where(and(eq(geoGuesses.userId, userId), eq(geoGuesses.collectionId, collectionId), eq(geoGuesses.day, day)));
-  return position <= placed + 1 ? round.image : null;
+  return round?.image ?? null;
 }
 
 /** The player's daily games, for the account export. */
@@ -319,14 +433,23 @@ export async function newPracticeGeo(collectionId: number, now: Date, random: Ra
   return cardId ? sealPractice<PracticeGeo>({ c: cardId }, now) : null;
 }
 
-/** A practice guess's distance, points and monument; null for a token altered or expired. */
-export async function checkPracticeGeo(token: string, latitude: number, longitude: number, now: Date) {
+/**
+ * A practice guess's distance, points and monument, or the monument alone for
+ * no point (its time ran out: the page keeps a practice round's clock); null
+ * for a token altered or expired.
+ */
+export async function checkPracticeGeo(
+  token: string,
+  point: { latitude: number; longitude: number } | null,
+  now: Date,
+): Promise<Omit<GeoRoundResult, 'position'> | null> {
   const round = openPractice<PracticeGeo>(token, now);
-  if (!round || !validPoint(latitude, longitude)) return null;
+  if (!round || (point && !validPoint(point.latitude, point.longitude))) return null;
   const answer = (await readAnswers(db, [round.c])).get(round.c);
   if (!answer) return null;
-  const distance = Math.round(distanceMetres([latitude, longitude], [answer.latitude, answer.longitude]));
-  return { guess: { latitude, longitude }, distanceMetres: distance, score: geoScore(distance), answer };
+  if (!point) return { guess: null, distanceMetres: null, score: 0, answer };
+  const distance = Math.round(distanceMetres([point.latitude, point.longitude], [answer.latitude, answer.longitude]));
+  return { guess: point, distanceMetres: distance, score: geoScore(distance), answer };
 }
 
 /** The image of a practice round. */

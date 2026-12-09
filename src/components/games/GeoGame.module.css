@@ -1,8 +1,57 @@
-/* "Où est-ce ?": the photo, the map, the outcome of a guess */
-.game {
+/* "Où est-ce ?": on a phone, a photo and its map fit one screen under the bar
+   of play (the photo a band a tap enlarges, the map the height left, the
+   button at the thumb); from 720 px, the photo beside the map */
+.play {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+}
+
+.playPhoto {
+  height: 24dvh;
+  min-height: 150px;
+}
+
+.playMap {
+  min-width: 0;
+}
+
+.playSend {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@media (min-width: 720px) {
+  .play {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-areas:
+      'photo map'
+      'send map';
+    grid-template-rows: auto 1fr;
+    gap: 16px 20px;
+    align-items: start;
+  }
+
+  .playPhoto {
+    grid-area: photo;
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+
+  .playMap {
+    grid-area: map;
+  }
+
+  .playSend {
+    grid-area: send;
+  }
+}
+
+.barRound {
+  flex: none;
+  font-size: 16px;
 }
 
 .round {
@@ -12,27 +61,11 @@
   font-size: 15px;
 }
 
-.photo {
-  margin: 0;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border: 3px solid var(--ink);
-  border-radius: var(--radius-md);
-  background: var(--card-photo-bg);
-  box-shadow: var(--shadow-md);
-}
-
-.photo img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 .hint {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: 13.5px;
+  line-height: 1.35;
 }
 
 .error {
@@ -45,15 +78,114 @@
   font-weight: 700;
 }
 
-.outcome,
-.summary {
+/* The day's photos as dots in the head */
+.dots {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--color-bar);
+}
+
+.dot[data-state='good'] {
+  background: var(--color-sage);
+}
+
+.dot[data-state='fair'] {
+  background: var(--color-accent);
+}
+
+.dot[data-state='none'] {
+  background: var(--color-bg-deep);
+}
+
+.dot[data-state='now'] {
+  background: var(--sticker-paper);
+}
+
+/* A photo placed */
+.resultBoard {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 14px;
+  gap: 12px;
+}
+
+.resultNext {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.resultRow {
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.resultPhoto {
+  flex: none;
+  width: 96px;
+  height: auto;
+  min-height: 96px;
+}
+
+@media (min-width: 720px) {
+  .resultBoard {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-areas:
+      'map row'
+      'map next';
+    grid-template-rows: auto 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .resultRow {
+    grid-area: row;
+  }
+
+  .resultMap {
+    grid-area: map;
+  }
+
+  .resultNext {
+    grid-area: next;
+  }
+
+  .resultPhoto {
+    width: 140px;
+  }
+}
+
+.outcome,
+.summary {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
   border: 2px solid var(--color-moss-edge);
   border-radius: var(--radius-md);
   background: var(--color-surface);
+}
+
+.outcome[data-tone='late'] {
+  border-color: var(--color-copper-edge);
+}
+
+.summary {
+  align-items: center;
+  gap: 6px;
+  padding: 18px 14px;
+  border-width: 3px;
+  text-align: center;
 }
 
 .summary p,
@@ -61,9 +193,15 @@
   margin: 0;
 }
 
+.trophy {
+  width: 36px;
+  height: 36px;
+  color: var(--color-accent);
+}
+
 .points {
   color: var(--color-text-muted);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .points strong {
@@ -71,6 +209,25 @@
   font-family: var(--font-figure);
   font-size: 28px;
   font-weight: 400;
+  animation: pop 0.4s ease-out;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+.coins {
+  color: var(--color-moss-text);
+  font-family: var(--font-figure);
+  font-size: 24px;
+}
+
+.summaryNext {
+  color: var(--color-text-muted);
+  font-size: 14px;
 }
 
 .distance {
@@ -81,29 +238,30 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
+  gap: 6px 8px;
 }
 
 .monument strong {
   font-family: var(--font-figure);
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 400;
   color: var(--color-heading);
 }
 
 .place {
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: 13.5px;
 }
 
-.cardLink {
+.cardLink,
+.practiceLink {
   color: var(--color-link);
   font-weight: 700;
 }
 
 .credit {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: 12.5px;
 }
 
 .results {
@@ -127,7 +285,7 @@
 }
 
 .results li svg {
-  grid-row: span 2;
+  grid-row: span 3;
   width: 20px;
   height: 20px;
   color: var(--color-sage);
@@ -141,4 +299,31 @@
 .resultMeta {
   color: var(--color-text-muted);
   font-size: 13.5px;
+}
+
+.bar {
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-bg-deep);
+}
+
+.bar span {
+  position: absolute;
+  inset: 0;
+  background: var(--color-accent);
+  transform-origin: left center;
+}
+
+.after {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .points strong {
+    animation: none;
+  }
 }

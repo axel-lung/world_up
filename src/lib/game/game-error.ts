@@ -33,8 +33,10 @@ export type GameErrorCode =
   | 'challengeOver'
   | 'riddleOver'
   | 'riddleChoice'
+  | 'riddleNotStarted'
   | 'geoOver'
   | 'geoRound'
+  | 'geoNotStarted'
   | 'practiceExpired';
 
 export class GameError extends Error {

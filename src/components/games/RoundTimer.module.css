@@ -1,0 +1,80 @@
+/* A mini-game's clock: an inked gauge of copper glass that empties, and the
+   seconds in figures; copper under 10 s, red and beating under 5 s */
+.timer {
+  --timer-color: var(--color-sage);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.timer[data-level='urgent'] {
+  --timer-color: var(--color-accent);
+}
+
+.timer[data-level='critical'] {
+  --timer-color: var(--color-danger);
+}
+
+.icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--timer-color);
+}
+
+.track {
+  position: relative;
+  flex: 1;
+  height: 12px;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--color-bg-deep);
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  background: var(--timer-color);
+  transform-origin: left center;
+  transition:
+    transform 0.1s linear,
+    background-color 0.3s;
+}
+
+.seconds {
+  flex: none;
+  min-width: 2ch;
+  color: var(--timer-color);
+  font-family: var(--font-figure);
+  font-size: 20px;
+  line-height: 1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer[data-level='critical'] .seconds {
+  animation: beat 1s ease-in-out infinite;
+}
+
+@keyframes beat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    transition: none;
+  }
+
+  .timer[data-level='critical'] .seconds {
+    animation: none;
+  }
+}

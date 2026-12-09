@@ -151,3 +151,70 @@
   text-align: center;
   line-height: 1.1;
 }
+
+/* During a game on a phone (compact): the map takes the height the photo and
+   the button leave, the overseas insets a thin row under it */
+@media (max-width: 719px) {
+  .wrap[data-compact] {
+    gap: 6px;
+  }
+
+  .wrap[data-compact] .svg {
+    max-height: calc(100dvh - 24dvh - 290px);
+    min-height: 220px;
+    margin: 0 auto;
+  }
+
+  .wrap[data-compact] .controls {
+    top: 6px;
+    right: 6px;
+  }
+
+}
+
+/* During a game on a wide screen: the map and its insets within the window */
+@media (min-width: 720px) {
+  .wrap[data-compact] .svg {
+    max-height: calc(100vh - 330px);
+    min-height: 320px;
+    margin: 0 auto;
+  }
+}
+
+/* A result on a phone: the map under the outcome, shorter */
+@media (max-width: 719px) {
+  .wrap[data-compact='result'] .svg {
+    max-height: 34dvh;
+    min-height: 180px;
+  }
+}
+
+/* During a game, phone or not: the overseas insets a thin row */
+.wrap[data-compact] .insets {
+  gap: 4px;
+}
+
+.wrap[data-compact] .insets li {
+  flex-direction: row;
+  gap: 4px;
+}
+
+.wrap[data-compact] .inset {
+  width: 38px;
+  flex: none;
+  border-radius: 8px;
+}
+
+.wrap[data-compact] .insetName {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 10px;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+
+@media (min-width: 720px) {
+  .wrap[data-compact] .insetName {
+    font-size: 12px;
+  }
+}

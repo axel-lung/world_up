@@ -159,6 +159,7 @@ export default async function RulesPage() {
             })}
           </li>
           <li>{t('gamesGeo', { rounds: rules.geoRoundsPerDay, points: rules.geoPointsPerCoin })}</li>
+          <li>{t('gamesClock', { seconds: rules.minigameRoundSeconds })}</li>
           <li>{t('gamesSame')}</li>
           <li>{t('gamesPractice')}</li>
         </ul>

@@ -1,15 +1,17 @@
 /* "Quel est ce monument ?": the detail in an arched window leaded in ink, the
-   four names as stone blocks, the monument once found */
+   four names as stone blocks two by two, the monument once found. On a phone
+   a step fits one screen: the bar of play, the detail, the names. */
 .board {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .frame {
   position: relative;
   margin: 0;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1 / 1;
+  max-height: 48dvh;
   overflow: hidden;
   border: 3px solid var(--ink);
   border-radius: 48% 48% var(--radius-md) var(--radius-md) / 22% 22% var(--radius-md) var(--radius-md);
@@ -40,10 +42,17 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .frame img {
-    animation: none;
-  }
+.veiled {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--color-text-muted);
+}
+
+.veiled svg {
+  width: 44px;
+  height: 44px;
 }
 
 .zoom {
@@ -60,20 +69,41 @@
   box-shadow: var(--shadow-sm);
 }
 
+/* The next answer's coins, a parchment sticker in the bar */
 .stake {
-  margin: 0;
-  color: var(--color-accent-strong);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--sticker-paper);
+  color: var(--card-ink);
   font-family: var(--font-figure);
-  font-size: 15px;
+  font-size: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.stake svg {
+  width: 14px;
+  height: 14px;
 }
 
 .message {
   margin: 0;
-  padding: 10px 14px;
+  padding: 8px 12px;
   border-radius: var(--radius-md);
   border: 2px solid var(--color-line);
   background: var(--color-surface);
   font-weight: 700;
+  animation: pop 0.25s ease-out;
+}
+
+@keyframes pop {
+  from {
+    transform: translateY(-4px);
+    opacity: 0;
+  }
 }
 
 .message[data-tone='success'] {
@@ -96,37 +126,52 @@
 
 .choices {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-@media (min-width: 560px) {
-  .choices {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
 .choice {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
-  min-height: 56px;
-  padding: 10px 14px;
+  height: 100%;
+  min-height: 72px;
+  padding: 10px 12px;
   border: 2px solid var(--ink);
   border-radius: var(--radius-md);
   background: var(--stone-wall);
   box-shadow: var(--stone-wall-shadow);
   color: var(--color-text);
   font-family: var(--font-body);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
+  line-height: 1.2;
   text-align: left;
+  overflow-wrap: anywhere;
   cursor: pointer;
+  transition:
+    transform 0.08s,
+    box-shadow 0.08s;
+}
+
+@media (min-width: 720px) {
+  .frame {
+    aspect-ratio: 4 / 3;
+    max-height: calc(100vh - 420px);
+    min-height: 260px;
+  }
+}
+
+@media (min-width: 420px) {
+  .choice {
+    font-size: 16px;
+    padding: 12px 14px;
+  }
 }
 
 .choice svg {
@@ -150,10 +195,34 @@
   cursor: default;
 }
 
+.choice[data-state='sending'] {
+  border-color: var(--color-accent);
+  animation: sending 0.8s ease-in-out infinite;
+}
+
+@keyframes sending {
+  50% {
+    box-shadow: 0 0 0 4px var(--color-accent);
+  }
+}
+
 .choice[data-state='wrong'] {
   background: var(--color-danger-tint);
   color: var(--color-text-muted);
   text-decoration: line-through;
+  animation: shake 0.35s ease-in-out;
+}
+
+@keyframes shake {
+  25% {
+    transform: translateX(-5px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+  75% {
+    transform: translateX(-3px);
+  }
 }
 
 .choice[data-state='wrong'] svg {
@@ -164,6 +233,84 @@
   background: var(--color-sage-tint);
   border-color: var(--color-sage);
   color: var(--color-moss-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame img,
+  .message,
+  .choice[data-state='sending'],
+  .choice[data-state='wrong'] {
+    animation: none;
+  }
+}
+
+/* A step ran out of time while the page was away: the next waits */
+.paused {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 2px solid var(--color-copper-edge);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.paused svg {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  color: var(--color-accent);
+}
+
+.paused p {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.paused strong {
+  color: var(--color-heading);
+  font-size: 17px;
+}
+
+/* The riddle over: found (moss) or lost (copper) */
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px;
+  border: 3px solid var(--color-sage);
+  border-radius: var(--radius-md);
+  background: var(--color-sage-tint);
+  text-align: center;
+}
+
+.result[data-tone='lost'] {
+  border-color: var(--color-copper-edge);
+  background: var(--color-surface);
+}
+
+.result p {
+  margin: 0;
+}
+
+.resultTitle {
+  color: var(--color-heading);
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.resultCoins {
+  color: var(--color-accent-strong);
+  font-family: var(--font-figure);
+  font-size: 30px;
+  animation: pop 0.4s ease-out;
+}
+
+.resultNext {
+  color: var(--color-text-muted);
+  font-size: 14px;
 }
 
 .answer {
@@ -189,7 +336,8 @@
   color: var(--color-heading);
 }
 
-.cardLink {
+.cardLink,
+.practiceLink {
   color: var(--color-link);
   font-weight: 700;
 }
@@ -198,4 +346,22 @@
   margin: 0;
   color: var(--color-text-muted);
   font-size: 13px;
+}
+
+.after {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.practiceScore {
+  flex: none;
+  font-size: 14px;
+}
+
+.practiceTally {
+  margin: 0;
+  color: var(--color-accent-strong);
+  font-family: var(--font-figure);
+  font-size: 15px;
 }

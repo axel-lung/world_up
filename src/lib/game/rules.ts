@@ -28,7 +28,7 @@ export type FeaturedRules = Pick<GameRules, 'featuredSharePerMillion'>;
 /** The two daily mini-games: the riddle's coins by try, the map game's photos and coins. */
 export type MiniGameRules = Pick<
   GameRules,
-  'riddleCoinsFirst' | 'riddleCoinsSecond' | 'riddleCoinsThird' | 'geoRoundsPerDay' | 'geoPointsPerCoin'
+  'riddleCoinsFirst' | 'riddleCoinsSecond' | 'riddleCoinsThird' | 'geoRoundsPerDay' | 'geoPointsPerCoin' | 'minigameRoundSeconds'
 >;
 
 /** The pack rules, which /admin/rules edits together. */
@@ -73,6 +73,7 @@ export async function getGameRules(executor: Executor, collectionId: number): Pr
       riddleCoinsThird: gameRules.riddleCoinsThird,
       geoRoundsPerDay: gameRules.geoRoundsPerDay,
       geoPointsPerCoin: gameRules.geoPointsPerCoin,
+      minigameRoundSeconds: gameRules.minigameRoundSeconds,
     })
     .from(gameRules)
     .where(eq(gameRules.collectionId, collectionId));

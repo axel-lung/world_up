@@ -5,7 +5,7 @@ import { getActiveCollection } from '@/lib/game/rules';
 import { getSession } from '@/lib/session';
 
 // The riddle's detail: ?day=2026-12-08&step=1 for the day's riddle, up to the
-// step the player reached; ?t=<token>&step=1 for a practice one, any step.
+// step the player reached, while a step runs or once it is over; ?t=<token>&step=1 for a practice one, any step.
 export async function GET(request: Request, ctx: RouteContext<'/c/[collection]/games/riddle/photo'>) {
   const [session, collection] = await Promise.all([getSession(), getActiveCollection((await ctx.params).collection)]);
   if (!collection) return new Response(null, { status: 404 });
@@ -24,7 +24,8 @@ export async function GET(request: Request, ctx: RouteContext<'/c/[collection]/g
   if (!day.success) return new Response(null, { status: 400 });
   const photo = await riddlePhoto(session.user.id, collection.id, day.data);
   if (!photo) return new Response(null, { status: 404 });
-  // A step not reached yet stays hidden
-  if (step.data > photo.step) return new Response(null, { status: 403 });
+  // A step not reached yet stays hidden, and so does any before the riddle is
+  // started or between two steps: its clock must run while it is looked at
+  if (!photo.shown || step.data > photo.step) return new Response(null, { status: 403 });
   return detailResponse(photo.image, photo.focusX, photo.focusY, step.data, 'private, max-age=86400');
 }

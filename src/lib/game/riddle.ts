@@ -38,14 +38,25 @@ export function drawFocus(random: RandomInt): { x: number; y: number } {
   return { x: 0.3 + random(401) / 1000, y: 0.3 + random(401) / 1000 };
 }
 
-/** The coins for a riddle solved at this try (1 to 4): the rules' first three, then nothing. */
+/**
+ * The coins for a riddle solved at this try (1 to 4): the rules' first three,
+ * then nothing. A step whose time ran out counts as a try.
+ */
 export function riddleCoins(rules: MiniGameRules, tries: number): number {
   return [rules.riddleCoinsFirst, rules.riddleCoinsSecond, rules.riddleCoinsThird][tries - 1] ?? 0;
 }
 
-/** The step shown after these answers: one more for each wrong one, the whole photo once solved. */
-export function riddleStep(wrong: number, solved: boolean): number {
-  return solved ? lastStep : Math.min(wrong, lastStep);
+/**
+ * The step shown after these losses (wrong answers and steps run out of
+ * time): one more for each, the whole photo once solved.
+ */
+export function riddleStep(losses: number, solved: boolean): number {
+  return solved ? lastStep : Math.min(losses, lastStep);
+}
+
+/** Whether the riddle is lost: as many losses as choices, the last step's time run out included. */
+export function riddleLost(losses: number): boolean {
+  return losses >= RIDDLE_CHOICES;
 }
 
 export interface DecoyCandidate {

@@ -34,6 +34,22 @@ function clampView(view: View): View {
   return { x: cx - w / 2, y: cy - h / 2, w, h };
 }
 
+/** The view around a guess and its monument, when both are on the mainland: what a result shows first. */
+function viewAround(mark: Mark | undefined): View {
+  const points = [mark?.guess, mark?.answer].filter((point): point is Point => Boolean(point));
+  if (points.length === 0 || points.some((point) => frameOf(point.lat, point.lon).id !== METRO_FRAME.id)) return FULL;
+  const xy = points.map((point) => project(METRO_FRAME, point.lat, point.lon));
+  const xs = xy.map((p) => p.x);
+  const ys = xy.map((p) => p.y);
+  const margin = FULL.w / 10;
+  const w = Math.max(Math.max(...xs) - Math.min(...xs), ((Math.max(...ys) - Math.min(...ys)) * FULL.w) / FULL.h) + 2 * margin;
+  const width = Math.min(Math.max(w, FULL.w / 4), FULL.w);
+  const height = (width * FULL.h) / FULL.w;
+  const cx = (Math.max(...xs) + Math.min(...xs)) / 2;
+  const cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  return clampView({ x: cx - width / 2, y: cy - height / 2, w: width, h: height });
+}
+
 function zoomAt(view: View, factor: number, at: { x: number; y: number }): View {
   const w = Math.min(Math.max(view.w / factor, MIN_WIDTH), FULL.w);
   const ratio = w / view.w;
@@ -80,16 +96,25 @@ export function GuessMap({
   marks,
   pending,
   onPlace,
+  compact,
+  focus,
 }: {
   marks: Mark[];
   /** The point placed and not sent yet. */
   pending: Point | null;
   /** Null once the guess is sent: the map only shows. */
   onPlace: ((point: Point) => void) | null;
+  /**
+   * During a game on a phone, the overseas insets a thin row and the map the
+   * height left: under the photo to place (play) or under a result (result).
+   */
+  compact?: 'play' | 'result';
+  /** A guess and its monument the map first shows close up. */
+  focus?: Mark;
 }) {
   const t = useTranslations('Games.geo');
   const svg = useRef<SVGSVGElement>(null);
-  const [view, setView] = useState<View>(FULL);
+  const [view, setView] = useState<View>(() => viewAround(focus));
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef({ moved: 0, pinch: 0 });
 
@@ -182,7 +207,7 @@ export function GuessMap({
   const { x: cx, y: cy } = centre();
 
   return (
-    <div className={styles.wrap} data-active={onPlace ? true : undefined}>
+    <div className={styles.wrap} data-active={onPlace ? true : undefined} data-compact={compact}>
       <div className={styles.metro}>
         <svg
           ref={svg}

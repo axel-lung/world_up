@@ -8,9 +8,18 @@ import { cancelFeaturedWeek, planFeaturedWeek, RulesError } from './admin';
 import { rotationRegion } from './featured';
 import { currentFeaturedWeek } from './featured-weeks';
 import { GameError } from './game-error';
-import { ensureGeoDay, geoRoundPhoto, getGeoDayView, guessGeo } from './geo-games';
+import { ensureGeoDay, geoDayDone, geoRoundPhoto, getGeoDayView, guessGeo, startGeoRound } from './geo-games';
 import { openPack } from './packs';
-import { checkPracticeRiddle, ensureRiddle, getRiddleView, guessRiddle, newPracticeRiddle, riddlePhoto } from './riddles';
+import {
+  checkPracticeRiddle,
+  ensureRiddle,
+  getRiddleView,
+  guessRiddle,
+  newPracticeRiddle,
+  riddleDone,
+  riddlePhoto,
+  startRiddle,
+} from './riddles';
 import { createTestCollection, createTestPlayer, deleteTestData, type TestCollection } from './testing';
 
 // Featured packs and the two daily mini-games (decided on 2026-12-08). Six
@@ -120,25 +129,30 @@ describe('the daily riddle', () => {
     expect(a!.decoyIds).not.toContain(a!.cardId);
   });
 
-  it('widens with each wrong answer and pays by the try it is solved at, once', async () => {
+  it('waits to be started, then widens with each wrong answer and pays by the try it is solved at, once', async () => {
     const player = await newPlayer();
     const riddle = (await ensureRiddle(db, collection.id, DAY))!;
     const view = (await getRiddleView(player, collection.id, t0))!;
+    expect(view).toMatchObject({ status: 'ready', answer: null, nextCoins: 20, seconds: 30 });
     expect(view.choices).toHaveLength(4);
-    expect(view.answer).toBeNull();
-    expect(view.nextCoins).toBe(20);
+    const guess = (cardId: number | null, now = t0) => guessRiddle(db, { userId: player, collectionId: collection.id, day: DAY, cardId, now });
+    // Not started: no answer, no photo
+    await expect(guess(riddle.decoyIds[0])).rejects.toThrow(GameError);
+    expect((await riddlePhoto(player, collection.id, DAY))!.shown).toBe(false);
 
-    const guess = (cardId: number) => guessRiddle(db, { userId: player, collectionId: collection.id, day: DAY, cardId, now: t0 });
-    expect(await guess(riddle.decoyIds[0])).toEqual({ correct: false, coins: 0 });
+    await startRiddle(db, { userId: player, collectionId: collection.id, day: DAY, now: t0 });
+    expect((await getRiddleView(player, collection.id, at(10 / 86_400)))!).toMatchObject({ status: 'running', remainingMs: 20_000 });
+    expect(await guess(riddle.decoyIds[0])).toEqual({ outcome: 'wrong', finished: false, coins: 0 });
     // The same wrong answer counts once
-    expect(await guess(riddle.decoyIds[0])).toEqual({ correct: false, coins: 0 });
-    expect((await riddlePhoto(player, collection.id, DAY))!.step).toBe(1);
-    expect(await guess(riddle.cardId)).toEqual({ correct: true, coins: 10 });
-    expect(await guess(riddle.cardId)).toEqual({ correct: true, coins: 0 });
+    expect(await guess(riddle.decoyIds[0])).toEqual({ outcome: 'wrong', finished: false, coins: 0 });
+    expect(await riddlePhoto(player, collection.id, DAY)).toMatchObject({ step: 1, shown: true });
+    expect(await guess(riddle.cardId)).toEqual({ outcome: 'right', finished: true, coins: 10 });
+    expect(await guess(riddle.cardId)).toEqual({ outcome: 'over', finished: true, coins: 0 });
 
     const after = (await getRiddleView(player, collection.id, t0))!;
-    expect(after).toMatchObject({ solved: true, coins: 10, step: 3 });
+    expect(after).toMatchObject({ status: 'solved', solved: true, coins: 10, step: 3 });
     expect(after.answer?.id).toBe(riddle.cardId);
+    expect(await riddleDone(player, collection.id, t0)).toBe(true);
     const entries = await db
       .select({ amount: coinLedger.amount })
       .from(coinLedger)
@@ -146,23 +160,41 @@ describe('the daily riddle', () => {
     expect(entries).toEqual([{ amount: 10 }]);
   });
 
-  it('refuses a name not offered, and a day other than today', async () => {
+  it('counts a step run out of time as a loss: at once from the page, on return otherwise, and loses at the fourth', async () => {
     const player = await newPlayer();
     const riddle = (await ensureRiddle(db, collection.id, DAY))!;
-    const offered = new Set([riddle.cardId, ...riddle.decoyIds]);
-    const other = [...cardIds.values()].find((id) => !offered.has(id))!;
-    await expect(guessRiddle(db, { userId: player, collectionId: collection.id, day: DAY, cardId: other, now: t0 })).rejects.toThrow(
-      GameError,
-    );
-    await expect(
-      guessRiddle(db, { userId: player, collectionId: collection.id, day: DAY, cardId: riddle.cardId, now: at(1) }),
-    ).rejects.toThrow(GameError);
+    const seconds = (s: number) => new Date(t0.getTime() + s * 1000);
+    const guess = (cardId: number | null, now: Date) => guessRiddle(db, { userId: player, collectionId: collection.id, day: DAY, cardId, now });
+    await startRiddle(db, { userId: player, collectionId: collection.id, day: DAY, now: t0 });
+
+    // The page's clock reached zero: the next step runs at once
+    expect(await guess(null, seconds(30))).toEqual({ outcome: 'timeout', finished: false, coins: 0 });
+    expect(await getRiddleView(player, collection.id, seconds(31))).toMatchObject({ status: 'running', step: 1, nextCoins: 10 });
+    // Within the grace an answer still counts
+    expect(await guess(riddle.decoyIds[0], seconds(30 + 30 + 2))).toMatchObject({ outcome: 'wrong' });
+    // The page went away: the step runs out, and the clock stops
+    const away = (await getRiddleView(player, collection.id, seconds(62 + 40)))!;
+    expect(away).toMatchObject({ status: 'paused', step: 3, timeouts: 2, nextCoins: 0 });
+    expect((await riddlePhoto(player, collection.id, DAY))!.shown).toBe(false);
+    expect(await riddleDone(player, collection.id, seconds(102))).toBe(false);
+    // An answer then is too late
+    expect(await guess(riddle.cardId, seconds(103))).toMatchObject({ outcome: 'timeout', finished: false });
+
+    // Continued, the last step runs out too: lost, the monument shown, nothing paid
+    await startRiddle(db, { userId: player, collectionId: collection.id, day: DAY, now: seconds(110) });
+    expect(await riddleDone(player, collection.id, seconds(150))).toBe(true);
+    const lost = (await getRiddleView(player, collection.id, seconds(150)))!;
+    expect(lost).toMatchObject({ status: 'lost', solved: false, coins: 0, step: 3 });
+    expect(lost.answer?.id).toBe(riddle.cardId);
+    expect(await guess(riddle.cardId, seconds(151))).toMatchObject({ outcome: 'over', coins: 0 });
   });
 
   it('answers a practice riddle from its token alone', async () => {
     const round = (await newPracticeRiddle(collection.id, t0))!;
     const results = await Promise.all(round.choices.map((choice) => checkPracticeRiddle(round.token, choice.id, t0)));
     expect(results.filter((result) => result?.correct)).toHaveLength(1);
+    // Given up: the monument, not right
+    expect(await checkPracticeRiddle(round.token, null, t0)).toMatchObject({ correct: false, answer: { id: results.find((r) => r?.correct)!.answer!.id } });
     // One character of the sealed body changed
     const middle = Math.floor(round.token.length / 2);
     const altered = round.token.slice(0, middle) + (round.token[middle] === 'A' ? 'B' : 'A') + round.token.slice(middle + 1);
@@ -178,40 +210,52 @@ describe('the daily map game', () => {
     expect(new Set(a.map((round) => round.cardId)).size).toBe(3);
   });
 
-  it('takes the photos in order, once each, and pays the day’s points at the end', async () => {
+  it('shows the photos in order against the clock, once each, and pays the day’s points at the end', async () => {
     const player = await newPlayer();
     const rounds = await ensureGeoDay(db, collection.id, DAY);
-    const guess = (position: number, latitude: number, longitude: number) =>
-      guessGeo(db, { userId: player, collectionId: collection.id, day: DAY, position, latitude, longitude, now: t0 });
+    const seconds = (s: number) => new Date(t0.getTime() + s * 1000);
+    const start = (position: number, now: Date) => startGeoRound(db, { userId: player, collectionId: collection.id, day: DAY, position, now });
+    const guess = (position: number, point: { latitude: number; longitude: number } | null, now: Date) =>
+      guessGeo(db, { userId: player, collectionId: collection.id, day: DAY, position, point, now });
 
-    expect(await geoRoundPhoto(player, collection.id, DAY, 2)).toBeNull();
-    await expect(guess(2, 48, 2)).rejects.toThrow(GameError);
+    expect(await getGeoDayView(player, collection.id, t0)).toMatchObject({ next: 1, running: false, seconds: 30 });
+    // Neither a photo nor a guess before it is shown, nor out of order
+    expect(await geoRoundPhoto(player, collection.id, DAY, 1)).toBeNull();
+    await expect(guess(1, { latitude: 48, longitude: 2 }, t0)).rejects.toThrow(GameError);
+    await expect(start(2, t0)).rejects.toThrow(GameError);
 
     // Right on the monument: the maximum
     const points = await db
       .select({ id: cards.id, latitude: cards.latitude, longitude: cards.longitude })
       .from(cards)
       .where(inArray(cards.id, rounds.map((round) => round.cardId)));
-    const point = (position: number) => points.find((card) => card.id === rounds[position - 1].cardId)!;
-    const first = await guess(1, point(1).latitude!, point(1).longitude!);
-    expect(first).toMatchObject({ score: 5000, distanceMetres: 0, last: false, coins: 0 });
+    const point = (position: number) => {
+      const card = points.find((entry) => entry.id === rounds[position - 1].cardId)!;
+      return { latitude: card.latitude!, longitude: card.longitude! };
+    };
+    await start(1, t0);
+    expect(await geoRoundPhoto(player, collection.id, DAY, 1)).not.toBeNull();
+    expect(await geoRoundPhoto(player, collection.id, DAY, 2)).toBeNull();
+    expect(await getGeoDayView(player, collection.id, seconds(5))).toMatchObject({ next: 1, running: true, remainingMs: 25_000 });
+    const first = await guess(1, point(1), seconds(10));
+    expect(first).toMatchObject({ score: 5000, distanceMetres: 0, last: false, coins: 0, late: false });
     // The same photo sent again changes nothing
-    expect(await guess(1, 40, 0)).toMatchObject({ score: 5000 });
-    expect(await geoRoundPhoto(player, collection.id, DAY, 2)).not.toBeNull();
+    expect(await guess(1, { latitude: 40, longitude: 0 }, seconds(11))).toMatchObject({ score: 5000 });
 
-    await guess(2, point(2).latitude!, point(2).longitude!);
-    // Far off: Marseille
-    const last = await guess(3, 43.3, 5.37);
-    expect(last.last).toBe(true);
-    expect(last.score).toBeLessThan(100);
-    expect(last.coins).toBe(Math.floor((10_000 + last.score) / 1000));
+    // A point arriving past the clock and its grace counts as none
+    await start(2, seconds(20));
+    expect(await guess(2, point(2), seconds(20 + 34))).toMatchObject({ score: 0, guess: null, distanceMetres: null, late: true });
 
-    const view = (await getGeoDayView(player, collection.id, t0))!;
-    expect(view).toMatchObject({ next: null, rounds: 3, coins: last.coins });
+    // The last one left to run out while away: settled on return, the day paid
+    await start(3, seconds(60));
+    expect(await geoDayDone(player, collection.id, seconds(100))).toBe(true);
+    const view = (await getGeoDayView(player, collection.id, seconds(100)))!;
+    expect(view).toMatchObject({ next: null, rounds: 3, total: 5000, coins: 5 });
+    expect(view.results[2]).toMatchObject({ guess: null, score: 0 });
     const entries = await db
       .select({ amount: coinLedger.amount })
       .from(coinLedger)
       .where(and(eq(coinLedger.userId, player), eq(coinLedger.reason, 'geo_game')));
-    expect(entries).toEqual([{ amount: last.coins }]);
+    expect(entries).toEqual([{ amount: 5 }]);
   });
 });

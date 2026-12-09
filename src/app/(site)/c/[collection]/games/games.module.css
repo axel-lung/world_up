@@ -1,19 +1,121 @@
-/* The mini-games: one column, phone or not, like the challenges */
+/* The mini-games: one column, phone or not, like the challenges; the map
+   game wider, its photo beside its map */
 main.page {
   max-width: 600px;
 }
 
+main.page.wide {
+  max-width: 1000px;
+}
+
+/* The hub: a game as a block of stone, its emblem, its state, its two ways in */
 .game {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.status {
+.games {
+  display: grid;
+  gap: 16px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: var(--stone-wall);
+  box-shadow: var(--stone-wall-shadow);
+}
+
+.tileHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tileHead h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.15;
+}
+
+.emblem {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.emblem[data-done] {
+  background: var(--color-sage);
+}
+
+.emblem svg {
+  width: 26px;
+  height: 26px;
+}
+
+.tile p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border: 2px solid var(--color-line);
+  border-radius: 999px;
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.facts svg {
+  width: 14px;
+  height: 14px;
+  color: var(--color-accent);
+}
+
+.done {
   color: var(--color-moss-text);
   font-weight: 700;
 }
 
-.practiceLink {
-  align-self: flex-start;
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.actions > * {
+  flex: 1 1 140px;
+}
+
+@media (min-width: 720px) {
+  .games {
+    grid-template-columns: 1fr 1fr;
+  }
 }

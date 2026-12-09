@@ -52,6 +52,7 @@ const RULE_FIELDS = [
   'riddleCoinsThird',
   'geoRoundsPerDay',
   'geoPointsPerCoin',
+  'minigameRoundSeconds',
   'tradesEnabled',
   'auctionsEnabled',
   'tradeExpiryHours',

@@ -3,14 +3,28 @@ import { useSyncExternalStore } from 'react';
 import { isNativeApp } from '@/lib/native-app';
 import type { Rarity } from '@/lib/rarity';
 
-// The game's sounds and vibrations (decided on 2026-11-22): the pack opening
-// and the streak screen. The sounds are synthesized in the browser with Web
-// Audio, from no file; the vibrations go through the app's Haptics plugin, or
-// the browser's Vibration API (Android browsers; an older app, without the
-// plugin, has none). One switch turns both off, per device: the opening's
-// stage and the profile show it. Browser side only.
+// The game's sounds and vibrations (decided on 2026-11-22): the pack opening,
+// the streak screen and, since 2026-12-09, the mini-games. The sounds are
+// synthesized in the browser with Web Audio, from no file; the vibrations go
+// through the app's Haptics plugin, or the browser's Vibration API (Android
+// browsers; an older app, without the plugin, has none). One switch turns both
+// off, per device: the opening's stage and the profile show it. Browser side
+// only.
 
-export type EffectName = 'charge' | 'burst' | 'flip' | 'suspense' | 'reveal' | 'done' | 'streak' | 'stamp';
+export type EffectName =
+  | 'charge'
+  | 'burst'
+  | 'flip'
+  | 'suspense'
+  | 'reveal'
+  | 'done'
+  | 'streak'
+  | 'stamp'
+  // The mini-games (2026-12-09): the last seconds, a right and a wrong answer, the time run out
+  | 'tick'
+  | 'right'
+  | 'wrong'
+  | 'timeout';
 
 // A per-device convenience (localStorage): "off" when the player turned them off
 const STORAGE_KEY = 'worldup-effects';
@@ -218,6 +232,21 @@ function playSound(name: EffectName, rarity: Rarity | undefined) {
         tone(out, { freq: NOTES[step], at: 0.12 + i * 0.08, duration: 0.45, type: 'triangle', gain: 0.12 }),
       );
       return;
+    case 'tick':
+      // A clock's tick, the last seconds of a step
+      noise(out, { duration: 0.04, gain: 0.18, filter: 'bandpass', freq: 3200, q: 4 });
+      return;
+    case 'right':
+      [0, 2, 4].forEach((step, i) => tone(out, { freq: NOTES[step + 2], at: i * 0.07, duration: 0.4, type: 'triangle', gain: 0.13 }));
+      shimmer(out, 0.2, 4);
+      return;
+    case 'wrong':
+      tone(out, { freq: 220, to: 160, duration: 0.28, type: 'square', gain: 0.06 });
+      return;
+    case 'timeout':
+      tone(out, { freq: 440, to: 220, duration: 0.5, type: 'triangle', gain: 0.12 });
+      tone(out, { freq: 330, to: 165, at: 0.05, duration: 0.5, type: 'triangle', gain: 0.08 });
+      return;
   }
 }
 
@@ -231,6 +260,10 @@ const VIBRATIONS: Partial<Record<EffectName, number[]>> = {
   suspense: [18, 40, 22, 35, 28, 30, 34, 25, 44],
   streak: [20, 60, 30, 60, 50],
   stamp: [40],
+  tick: [6],
+  right: [20, 50, 30],
+  wrong: [60],
+  timeout: [40, 40, 80],
 };
 
 const REVEAL_VIBRATIONS: Record<Rarity, number[] | null> = {

@@ -1,226 +1,377 @@
 'use client';
 
-import { Check, RotateCw, X } from 'lucide-react';
+import { ArrowRight, Brain, Check, Coins, Hourglass, RotateCw, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import { displayName } from '@/components/card/card-format';
 import { RarityBadge } from '@/components/rarity/Rarity';
-import { Button } from '@/components/ui/Button';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { playEffect } from '@/lib/effects';
+import type { GameErrorCode } from '@/lib/game/game-error';
 import {
   guessPracticeRiddleAction,
   guessRiddleAction,
   newPracticeRiddleAction,
+  startRiddleAction,
 } from '@/lib/game/minigame-actions';
-import { lastStep } from '@/lib/game/riddle';
-import type { RiddleAnswer, RiddleChoice } from '@/lib/game/riddles';
+import { lastStep, RIDDLE_CHOICES } from '@/lib/game/riddle';
+import type { RiddleAnswer, RiddleChoice, RiddleView } from '@/lib/game/riddles';
+import { GameHead, GameLobby } from './GameFrame';
+import { RoundTimer } from './RoundTimer';
 import styles from './Riddle.module.css';
 
 type Message = { tone: 'success' | 'miss' | 'danger'; text: string } | null;
 
-/**
- * "Quel est ce monument ?": the detail of the photo, wider with each wrong
- * answer, and the four names; once solved, the whole photo, the monument and
- * its photo's credit.
- */
-function RiddleBoard({
-  photo,
-  step,
+function useErrorText() {
+  const t = useTranslations('Games');
+  const tGame = useTranslations('Game');
+  return (error: GameErrorCode | 'server') => (error === 'server' ? t('serverError') : tGame(`errors.${error}`));
+}
+
+/** The detail in its arched window, with its step; nothing while no step runs. */
+function Detail({ photo, step, answer }: { photo: string | null; step: number; answer: RiddleAnswer | null }) {
+  const t = useTranslations('Games');
+  return (
+    <figure className={styles.frame} data-solved={answer ? true : undefined}>
+      {photo ? (
+        <>
+          {/* The server cuts the detail: the address names no monument */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img key={photo} src={photo} alt={answer ? displayName(answer.name) : t('riddle.detailAlt', { step: step + 1 })} />
+          {!answer && <figcaption className={styles.zoom}>{t('riddle.zoom', { step: step + 1, steps: lastStep + 1 })}</figcaption>}
+        </>
+      ) : (
+        <span className={styles.veiled}>
+          <Hourglass aria-hidden />
+        </span>
+      )}
+    </figure>
+  );
+}
+
+/** The four names, two by two: struck out once wrong, in moss once right, the one sent pulsing. */
+function Choices({
   choices,
   wrong,
-  answer,
-  pending,
-  message,
+  right,
+  sending,
+  disabled,
   onChoose,
-  cardHref,
 }: {
-  photo: string;
-  step: number;
   choices: RiddleChoice[];
   wrong: number[];
-  answer: RiddleAnswer | null;
-  pending: boolean;
-  message: Message;
+  right: number | null;
+  sending: number | null;
+  disabled: boolean;
   onChoose: (id: number) => void;
-  cardHref: string | null;
 }) {
   const t = useTranslations('Games');
-  const solved = answer !== null;
   return (
-    <div className={styles.board}>
-      <figure className={styles.frame} data-solved={solved || undefined}>
-        {/* The server cuts the detail: the address names no monument */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img key={photo} src={photo} alt={solved ? displayName(answer.name) : t('riddle.detailAlt', { step: step + 1 })} />
-        {!solved && <figcaption className={styles.zoom}>{t('riddle.zoom', { step: step + 1, steps: lastStep + 1 })}</figcaption>}
-      </figure>
+    <ul className={styles.choices}>
+      {choices.map((choice) => {
+        const isWrong = wrong.includes(choice.id);
+        const isRight = right === choice.id;
+        return (
+          <li key={choice.id}>
+            <button
+              type="button"
+              className={styles.choice}
+              data-state={isRight ? 'right' : isWrong ? 'wrong' : sending === choice.id ? 'sending' : undefined}
+              disabled={disabled || isWrong || right !== null}
+              onClick={() => onChoose(choice.id)}
+            >
+              <span>{displayName(choice.name)}</span>
+              {isRight && <Check aria-label={t('riddle.right')} />}
+              {isWrong && <X aria-label={t('riddle.wrong')} />}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
-      {message && (
-        <p className={styles.message} data-tone={message.tone} role={message.tone === 'danger' ? 'alert' : 'status'}>
-          {message.text}
-        </p>
-      )}
+function Flash({ message }: { message: Message }) {
+  if (!message) return null;
+  return (
+    <p className={styles.message} data-tone={message.tone} role={message.tone === 'danger' ? 'alert' : 'status'}>
+      {message.text}
+    </p>
+  );
+}
 
-      <ul className={styles.choices}>
-        {choices.map((choice) => {
-          const isWrong = wrong.includes(choice.id);
-          const isRight = answer?.id === choice.id;
-          return (
-            <li key={choice.id}>
-              <button
-                type="button"
-                className={styles.choice}
-                data-state={isRight ? 'right' : isWrong ? 'wrong' : undefined}
-                disabled={pending || solved || isWrong}
-                onClick={() => onChoose(choice.id)}
-              >
-                <span>{displayName(choice.name)}</span>
-                {isRight && <Check aria-label={t('riddle.right')} />}
-                {isWrong && <X aria-label={t('riddle.wrong')} />}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-
-      {answer && (
-        <div className={styles.answer}>
-          <div className={styles.answerHead}>
-            <RarityBadge rarity={answer.rarity} tilted={false} />
-            <strong>{displayName(answer.name)}</strong>
-          </div>
-          {cardHref && (
-            <Link href={cardHref} className={styles.cardLink}>
-              {t('seeCard')}
-            </Link>
-          )}
-          <p className={styles.credit}>
-            {t('photoCredit', { author: answer.author ?? t('unknownAuthor'), license: answer.license ?? '' })}{' '}
-            {answer.commonsUrl && (
-              <a href={answer.commonsUrl} target="_blank" rel="noopener noreferrer">
-                {t('commons')}
-              </a>
-            )}
-          </p>
-        </div>
-      )}
+/** The monument once the riddle is over: its name, its card, its photo's credit. */
+function Answer({ answer, cardHref }: { answer: RiddleAnswer; cardHref: string }) {
+  const t = useTranslations('Games');
+  return (
+    <div className={styles.answer}>
+      <div className={styles.answerHead}>
+        <RarityBadge rarity={answer.rarity} tilted={false} />
+        <strong>{displayName(answer.name)}</strong>
+      </div>
+      <Link href={cardHref} className={styles.cardLink}>
+        {t('seeCard')}
+      </Link>
+      <p className={styles.credit}>
+        {t('photoCredit', { author: answer.author ?? t('unknownAuthor'), license: answer.license ?? '' })}{' '}
+        {answer.commonsUrl && (
+          <a href={answer.commonsUrl} target="_blank" rel="noopener noreferrer">
+            {t('commons')}
+          </a>
+        )}
+      </p>
     </div>
+  );
+}
+
+/** The stake of the next answer, as a coin sticker. */
+function Stake({ coins }: { coins: number }) {
+  const t = useTranslations('Games');
+  return (
+    <span className={styles.stake} aria-label={t('riddle.stake', { coins })}>
+      <Coins aria-hidden />
+      {coins}
+    </span>
   );
 }
 
 const photoUrl = (base: string, params: Record<string, string | number>) =>
   `${base}?${new URLSearchParams(Object.entries(params).map(([key, value]) => [key, String(value)]))}`;
 
-/** The day's riddle: each answer goes to the server, then the page is drawn again with the new detail. */
+/**
+ * The day's riddle (decided on 2026-12-08; its clock on 2026-12-09): the
+ * screen before it, then each step against the clock, then the monument. Every
+ * move goes to the server, then the page is drawn again with its state.
+ */
 export function DailyRiddle({
   collection,
-  day,
-  choices,
-  guesses,
-  solved,
-  step,
-  coins,
-  nextCoins,
-  answer,
+  view,
   photoBase,
   cardBase,
+  backHref,
+  practiceHref,
+  coinsByTry,
 }: {
   collection: string;
-  day: string;
-  choices: RiddleChoice[];
-  guesses: number[];
-  solved: boolean;
-  step: number;
-  coins: number;
-  nextCoins: number;
-  answer: RiddleAnswer | null;
+  view: RiddleView;
   photoBase: string;
   cardBase: string;
+  backHref: string;
+  practiceHref: string;
+  coinsByTry: [number, number, number];
 }) {
   const t = useTranslations('Games');
-  const tGame = useTranslations('Game');
+  const errorText = useErrorText();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [sending, setSending] = useState<number | null>(null);
   const [message, setMessage] = useState<Message>(null);
-  const wrong = guesses.filter((id) => id !== answer?.id);
+  const { day, status, answer } = view;
+  const wrong = view.guesses.filter((id) => id !== answer?.id);
+  const over = status === 'solved' || status === 'lost';
 
-  const choose = (cardId: number) =>
+  const start = () =>
     startTransition(async () => {
-      const result = await guessRiddleAction({ collection, day, cardId });
-      if (!result.ok) {
-        setMessage({ tone: 'danger', text: result.error === 'server' ? t('serverError') : tGame(`errors.${result.error}`) });
-        return;
-      }
-      setMessage(
-        result.correct
-          ? { tone: 'success', text: result.coins > 0 ? t('riddle.solvedCoins', { coins: result.coins }) : t('riddle.solved') }
-          : { tone: 'miss', text: t('riddle.missed') },
-      );
+      const result = await startRiddleAction({ collection, day });
+      if (!result.ok) return setMessage({ tone: 'danger', text: errorText(result.error) });
+      setMessage(null);
       router.refresh();
     });
 
+  const send = (cardId: number | null) =>
+    startTransition(async () => {
+      setSending(cardId);
+      const result = await guessRiddleAction({ collection, day, cardId });
+      setSending(null);
+      if (!result.ok) return setMessage({ tone: 'danger', text: errorText(result.error) });
+      if (result.outcome === 'right') {
+        playEffect('right');
+        setMessage({ tone: 'success', text: result.coins > 0 ? t('riddle.solvedCoins', { coins: result.coins }) : t('riddle.solved') });
+      } else if (result.outcome === 'wrong') {
+        playEffect('wrong');
+        setMessage({ tone: 'miss', text: result.finished ? t('riddle.lost') : t('riddle.missed') });
+      } else if (result.outcome === 'timeout') {
+        playEffect('timeout');
+        setMessage({ tone: 'miss', text: result.finished ? t('riddle.lost') : t('riddle.timeUp') });
+      }
+      router.refresh();
+    });
+
+  const head = (playing: boolean) => (
+    <GameHead title={t('riddle.title')} backHref={backHref} playing={playing}>
+      {playing && (
+        <>
+          <Stake coins={view.nextCoins} />
+          <RoundTimer
+            key={`${view.step}:${view.guesses.length}:${view.timeouts}`}
+            remainingMs={view.remainingMs} seconds={view.seconds} onExpire={() => send(null)} stopped={pending} />
+        </>
+      )}
+    </GameHead>
+  );
+
+  if (status === 'ready') {
+    return (
+      <>
+        {head(false)}
+        <GameLobby
+          icon={<Brain />}
+          lead={t('riddle.lead')}
+          rules={[
+            t('riddle.ruleChoices', { choices: RIDDLE_CHOICES }),
+            t('riddle.ruleClock', { seconds: view.seconds }),
+            t('riddle.ruleCoins', { first: coinsByTry[0], second: coinsByTry[1], third: coinsByTry[2] }),
+          ]}
+          start={t('start')}
+          onStart={start}
+          pending={pending}
+          error={message?.tone === 'danger' ? message.text : null}
+        >
+          <Link href={practiceHref} className={styles.practiceLink}>
+            {t('practice.tryFirst')}
+          </Link>
+        </GameLobby>
+      </>
+    );
+  }
+
+  if (status === 'paused') {
+    return (
+      <>
+        {head(false)}
+        <div className={styles.paused} role="status">
+          <Hourglass aria-hidden />
+          <p>
+            <strong>{t('riddle.pausedTitle')}</strong>
+            <br />
+            {t('riddle.pausedText', { step: view.step + 1, steps: lastStep + 1, coins: view.nextCoins })}
+          </p>
+        </div>
+        <Flash message={message} />
+        <Button variant="primary" size="large" block icon={<ArrowRight aria-hidden />} onClick={start} disabled={pending}>
+          {t('continue')}
+        </Button>
+      </>
+    );
+  }
+
+  if (over && answer) {
+    return (
+      <>
+        {head(false)}
+        <div className={styles.result} data-tone={status === 'solved' ? 'won' : 'lost'} role="status">
+          {status === 'solved' ? (
+            <>
+              <p className={styles.resultTitle}>{t('riddle.foundIn', { tries: wrong.length + view.timeouts + 1 })}</p>
+              {view.coins > 0 && <p className={styles.resultCoins}>+{t('coins', { coins: view.coins })}</p>}
+            </>
+          ) : (
+            <p className={styles.resultTitle}>{t('riddle.lostTitle')}</p>
+          )}
+          <p className={styles.resultNext}>{t('riddle.comeBack')}</p>
+        </div>
+        <Detail photo={photoUrl(photoBase, { day, step: lastStep })} step={lastStep} answer={answer} />
+        <Answer answer={answer} cardHref={`${cardBase}/${answer.slug}`} />
+        <Choices choices={view.choices} wrong={wrong} right={answer.id} sending={null} disabled onChoose={() => {}} />
+        <div className={styles.after}>
+          <ButtonLink href={practiceHref} icon={<RotateCw aria-hidden />}>
+            {t('practice.title')}
+          </ButtonLink>
+          <ButtonLink href={backHref}>{t('otherGames')}</ButtonLink>
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
-      {!solved && <p className={styles.stake}>{t('riddle.stake', { coins: nextCoins })}</p>}
-      {solved && !message && (
-        <p className={styles.message} data-tone="success">
-          {coins > 0 ? t('riddle.doneCoins', { coins, tries: guesses.length }) : t('riddle.done', { tries: guesses.length })}
-        </p>
-      )}
-      <RiddleBoard
-        photo={photoUrl(photoBase, { day, step })}
-        step={step}
-        choices={choices}
-        wrong={wrong}
-        answer={answer}
-        pending={pending}
-        message={message}
-        onChoose={choose}
-        cardHref={answer ? `${cardBase}/${answer.slug}` : null}
-      />
+      {head(true)}
+      <div className={styles.board}>
+        <Detail photo={photoUrl(photoBase, { day, step: view.step })} step={view.step} answer={null} />
+        <Flash message={message} />
+        <Choices choices={view.choices} wrong={wrong} right={null} sending={sending} disabled={pending} onChoose={send} />
+      </div>
     </>
   );
 }
 
-/** Practice riddles, one after the other: nothing is kept, nothing is paid. */
+/**
+ * Practice riddles, one after the other, against the same clock: nothing is
+ * kept, nothing is paid, so the page keeps the clock. A step run out of time
+ * widens the detail like a wrong answer; the fourth loss shows the monument.
+ */
 export function PracticeRiddle({
   collection,
   first,
+  seconds,
   photoBase,
   cardBase,
+  backHref,
 }: {
   collection: string;
   first: { token: string; choices: RiddleChoice[] };
+  seconds: number;
   photoBase: string;
   cardBase: string;
+  backHref: string;
 }) {
   const t = useTranslations('Games');
-  const tGame = useTranslations('Game');
+  const errorText = useErrorText();
   const [round, setRound] = useState(first);
   const [wrong, setWrong] = useState<number[]>([]);
-  const [answer, setAnswer] = useState<RiddleAnswer | null>(null);
+  const [timeouts, setTimeouts] = useState(0);
+  const [answer, setAnswer] = useState<{ card: RiddleAnswer; found: boolean } | null>(null);
   const [message, setMessage] = useState<Message>(null);
   const [score, setScore] = useState({ solved: 0, firstTry: 0 });
+  const [sending, setSending] = useState<number | null>(null);
   const [pending, startTransition] = useTransition();
-  const step = answer ? lastStep : Math.min(wrong.length, lastStep);
+  const losses = wrong.length + timeouts;
+  const step = answer ? lastStep : Math.min(losses, lastStep);
 
-  const fail = (error: string) =>
-    setMessage({ tone: 'danger', text: error === 'server' ? t('serverError') : tGame(`errors.${error as 'practiceExpired'}`) });
+  const fail = (error: GameErrorCode | 'server') => setMessage({ tone: 'danger', text: errorText(error) });
+
+  const reveal = () =>
+    startTransition(async () => {
+      const result = await guessPracticeRiddleAction({ collection, token: round.token, cardId: null });
+      if (!result.ok) return fail(result.error);
+      if (result.answer) setAnswer({ card: result.answer, found: false });
+    });
 
   const choose = (cardId: number) =>
     startTransition(async () => {
+      setSending(cardId);
       const result = await guessPracticeRiddleAction({ collection, token: round.token, cardId });
+      setSending(null);
       if (!result.ok) return fail(result.error);
-      if (result.correct) {
-        setAnswer(result.answer);
-        setScore((s) => ({ solved: s.solved + 1, firstTry: s.firstTry + (wrong.length === 0 ? 1 : 0) }));
+      if (result.correct && result.answer) {
+        playEffect('right');
+        setAnswer({ card: result.answer, found: true });
+        setScore((s) => ({ solved: s.solved + 1, firstTry: s.firstTry + (losses === 0 ? 1 : 0) }));
         setMessage({ tone: 'success', text: t('riddle.solved') });
+        return;
+      }
+      playEffect('wrong');
+      setWrong((list) => [...list, cardId]);
+      if (losses + 1 >= RIDDLE_CHOICES) {
+        setMessage({ tone: 'miss', text: t('riddle.lost') });
+        reveal();
       } else {
-        setWrong((list) => [...list, cardId]);
         setMessage({ tone: 'miss', text: t('riddle.missed') });
       }
     });
+
+  const timeUp = () => {
+    playEffect('timeout');
+    setTimeouts((n) => n + 1);
+    if (losses + 1 >= RIDDLE_CHOICES) {
+      setMessage({ tone: 'miss', text: t('riddle.lost') });
+      reveal();
+    } else {
+      setMessage({ tone: 'miss', text: t('riddle.timeUp') });
+    }
+  };
 
   const next = () =>
     startTransition(async () => {
@@ -228,29 +379,41 @@ export function PracticeRiddle({
       if (!result.ok) return fail(result.error);
       setRound({ token: result.token, choices: result.choices });
       setWrong([]);
+      setTimeouts(0);
       setAnswer(null);
       setMessage(null);
     });
 
+  const playing = !answer && losses < RIDDLE_CHOICES;
   return (
     <>
-      <p className={styles.stake}>{t('practice.score', score)}</p>
-      <RiddleBoard
-        photo={photoUrl(photoBase, { t: round.token, step })}
-        step={step}
-        choices={round.choices}
-        wrong={wrong}
-        answer={answer}
-        pending={pending}
-        message={message}
-        onChoose={choose}
-        cardHref={answer ? `${cardBase}/${answer.slug}` : null}
-      />
-      {answer && (
-        <Button variant="primary" icon={<RotateCw aria-hidden />} onClick={next} disabled={pending} block>
-          {t('practice.next')}
-        </Button>
-      )}
+      <GameHead title={t('practice.riddleTitle')} backHref={backHref} playing={playing}>
+        {playing && (
+          <>
+            <span className={styles.practiceScore}>{t('practice.short', { solved: score.solved })}</span>
+            <RoundTimer key={`${round.token}:${losses}`} remainingMs={seconds * 1000} seconds={seconds} onExpire={timeUp} stopped={pending} />
+          </>
+        )}
+      </GameHead>
+      {!playing && <p className={styles.practiceTally}>{t('practice.score', score)}</p>}
+      <div className={styles.board}>
+        <Detail photo={photoUrl(photoBase, { t: round.token, step })} step={step} answer={answer?.card ?? null} />
+        <Flash message={message} />
+        {answer && <Answer answer={answer.card} cardHref={`${cardBase}/${answer.card.slug}`} />}
+        <Choices
+          choices={round.choices}
+          wrong={wrong}
+          right={answer?.card.id ?? null}
+          sending={sending}
+          disabled={pending || !playing}
+          onChoose={choose}
+        />
+        {!playing && (
+          <Button variant="primary" size="large" icon={<RotateCw aria-hidden />} onClick={next} disabled={pending} block>
+            {t('practice.next')}
+          </Button>
+        )}
+      </div>
     </>
   );
 }

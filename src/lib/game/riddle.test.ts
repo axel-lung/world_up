@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cropRect, lastStep, orderChoices, pickDecoys, RIDDLE_STEPS, riddleCoins, riddleStep } from './riddle';
+import { cropRect, lastStep, orderChoices, pickDecoys, RIDDLE_STEPS, riddleCoins, riddleLost, riddleStep } from './riddle';
+import { ROUND_GRACE_MS, roundExpired, roundRemainingMs } from './round-clock';
 import type { MiniGameRules } from './rules';
 
 const sequence = (values: number[]) => {
@@ -50,6 +51,26 @@ describe('riddleCoins and riddleStep', () => {
     expect(riddleStep(2, false)).toBe(2);
     expect(riddleStep(9, false)).toBe(lastStep);
     expect(riddleStep(0, true)).toBe(lastStep);
+  });
+
+  it('is lost after four losses, not before', () => {
+    expect(riddleLost(3)).toBe(false);
+    expect(riddleLost(4)).toBe(true);
+  });
+});
+
+describe('round clock', () => {
+  const start = new Date('2026-12-09T10:00:00Z');
+  const at = (ms: number) => new Date(start.getTime() + ms);
+
+  it('shows the time left, never below zero', () => {
+    expect(roundRemainingMs(start, 30, at(12_000))).toBe(18_000);
+    expect(roundRemainingMs(start, 30, at(40_000))).toBe(0);
+  });
+
+  it('still takes an answer within the grace past the deadline', () => {
+    expect(roundExpired(start, 30, at(30_000 + ROUND_GRACE_MS))).toBe(false);
+    expect(roundExpired(start, 30, at(30_001 + ROUND_GRACE_MS))).toBe(true);
   });
 });
 

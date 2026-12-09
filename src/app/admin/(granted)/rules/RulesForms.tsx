@@ -413,7 +413,15 @@ export function FusionCostsForm({ costs }: { costs: Record<Rarity, number | null
   );
 }
 
-const MINI_GAME_FIELDS = ['riddleCoinsFirst', 'riddleCoinsSecond', 'riddleCoinsThird', 'geoRoundsPerDay', 'geoPointsPerCoin'] as const;
+const MINI_GAME_FIELDS = [
+  'riddleCoinsFirst',
+  'riddleCoinsSecond',
+  'riddleCoinsThird',
+  'geoRoundsPerDay',
+  'geoPointsPerCoin',
+  'minigameRoundSeconds',
+] as const;
+const MINI_GAME_MIN: Partial<Record<(typeof MINI_GAME_FIELDS)[number], number>> = { geoRoundsPerDay: 1, geoPointsPerCoin: 1, minigameRoundSeconds: 10 };
 
 export function MiniGameRulesForm({ rules }: { rules: GameRules }) {
   const t = useTranslations('Admin.rules');
@@ -428,7 +436,7 @@ export function MiniGameRulesForm({ rules }: { rules: GameRules }) {
             name={field}
             type="number"
             inputMode="numeric"
-            min={field.startsWith('geo') ? 1 : 0}
+            min={MINI_GAME_MIN[field] ?? 0}
             required
             defaultValue={rules[field]}
           />

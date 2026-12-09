@@ -252,9 +252,10 @@ const miniGameSchema = z.object({
   riddleCoinsThird: count(0, 10_000),
   geoRoundsPerDay: count(1, 20),
   geoPointsPerCoin: count(1, 1_000_000),
+  minigameRoundSeconds: count(10, 600),
 });
 
-/** The two daily mini-games: the riddle's coins by try, the map game's photos and coins. */
+/** The two daily mini-games: the riddle's coins by try, the map game's photos and coins, the time a step lasts. */
 export async function saveMiniGameRules(_: RulesState, form: FormData): Promise<RulesState> {
   await requireAdmin();
   const input = miniGameSchema.safeParse(Object.fromEntries(form));

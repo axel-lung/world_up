@@ -12,7 +12,7 @@ Version du 25 octobre 2026. Registre tenu par l'éditeur au titre de l'article 3
 | Finalité | Créer et gérer le compte, faire fonctionner le jeu (paquets, collection, pièces, succès), afficher le classement, vérifier la majorité |
 | Base légale | Exécution du contrat (CGU) |
 | Personnes | Joueurs majeurs |
-| Données | E-mail, pseudo (public au classement), date de naissance, mot de passe haché (argon2id), version et date des CGU acceptées, historique de jeu (ouvertures, cartes, fusions, défis réclamés, réponses aux jeux du jour, registre des pièces, succès), date de dernière activité, sessions (sans adresse IP ni navigateur) |
+| Données | E-mail, pseudo (public au classement), date de naissance, mot de passe haché (argon2id), version et date des CGU acceptées, historique de jeu (ouvertures, cartes, fusions, défis réclamés, réponses aux jeux du jour et heure de début de chaque épreuve, registre des pièces, succès), date de dernière activité, sessions (sans adresse IP ni navigateur) |
 | Destinataires | Éditeur ; hébergeur (sous-traitant, Union européenne) |
 | Transferts hors UE | Aucun |
 | Conservation | Inscription non confirmée : 30 jours. Compte : jusqu'à sa suppression, ou 3 ans sans activité (e-mail de prévenance 30 jours avant). Sauvegardes : 14 jours |

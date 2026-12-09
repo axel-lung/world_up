@@ -388,6 +388,9 @@ export const gameRules = pgTable('game_rules', {
   // one coin per so many points scored (5,000 at most a photo)
   geoRoundsPerDay: integer('geo_rounds_per_day').notNull().default(5),
   geoPointsPerCoin: integer('geo_points_per_coin').notNull().default(1000),
+  // Both daily mini-games (decided on 2026-12-09): the seconds a step of the
+  // riddle or a photo of the map game lasts, on the server's clock
+  minigameRoundSeconds: integer('minigame_round_seconds').notNull().default(30),
   updatedAt: updatedAt(),
 });
 
@@ -862,7 +865,9 @@ export const dailyRiddles = pgTable(
 );
 
 // A player's answers to a day's riddle, in order: solved with the right one,
-// over after the fourth
+// over after the fourth wrong answer or step run out of time (timeouts). The
+// step on screen runs from step_started_at; null while no step runs (not
+// started yet is no row at all).
 export const riddleAttempts = pgTable(
   'riddle_attempts',
   {
@@ -874,6 +879,8 @@ export const riddleAttempts = pgTable(
       .references(() => collections.id),
     day: date('day', { mode: 'string' }).notNull(),
     guesses: integer('guesses').array().notNull(),
+    timeouts: integer('timeouts').notNull().default(0),
+    stepStartedAt: timestamp('step_started_at', { withTimezone: true }),
     solved: boolean('solved').notNull().default(false),
     finishedAt: timestamp('finished_at', { withTimezone: true }),
     coins: integer('coins').notNull().default(0),
@@ -908,7 +915,9 @@ export const dailyGeoRounds = pgTable(
 );
 
 // A player's guess for one photo: the point they placed (on the map, not
-// where they are), its distance to the monument and its score
+// where they are), its distance to the monument and its score. The row is
+// written when the photo is shown (created_at starts its clock) and finished
+// by the guess; a photo whose time ran out finishes without a point, for 0.
 export const geoGuesses = pgTable(
   'geo_guesses',
   {
@@ -920,11 +929,12 @@ export const geoGuesses = pgTable(
       .references(() => collections.id),
     day: date('day', { mode: 'string' }).notNull(),
     position: integer('position').notNull(),
-    latitude: doublePrecision('latitude').notNull(),
-    longitude: doublePrecision('longitude').notNull(),
-    distanceMetres: integer('distance_metres').notNull(),
-    score: integer('score').notNull(),
+    latitude: doublePrecision('latitude'),
+    longitude: doublePrecision('longitude'),
+    distanceMetres: integer('distance_metres'),
+    score: integer('score').notNull().default(0),
     createdAt: createdAt(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.collectionId, table.day, table.position] }),
