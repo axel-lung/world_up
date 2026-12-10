@@ -28,6 +28,8 @@ const HELP = `Screenshots of the local site: node .claude/scripts/shot.mjs <rout
   --full             the whole page, not only the screen
   --motion           keep animations (reduced motion by default, for steady pictures)
   --wait <ms>        extra wait after the page settles (default 500)
+  --fit              say how far the content goes past the screen (above the tab bar),
+                     for the game screens that mustn't scroll on a phone
 
 Routes may be written without their leading slash (Git Bash rewrites "/x").
 Prints the path of each PNG, under .claude/run/shots/; read them to look.
@@ -44,12 +46,13 @@ function routeArg(arg) {
 }
 
 function parseArgs(argv) {
-  const options = { routes: [], phone: false, as: null, open: 0, collection: 'heritage', full: false, motion: false, wait: 500 };
+  const options = { routes: [], phone: false, as: null, open: 0, collection: 'heritage', full: false, motion: false, wait: 500, fit: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === 'help' || arg === '--help') options.help = true;
     else if (arg === '--phone') options.phone = true;
     else if (arg === '--full') options.full = true;
+    else if (arg === '--fit') options.fit = true;
     else if (arg === '--motion') options.motion = true;
     else if (arg === '--as') options.as = argv[++i];
     else if (arg === '--open') options.open = Number(argv[++i]);
@@ -63,6 +66,27 @@ function parseArgs(argv) {
 function fail(message) {
   console.error(`✗ ${message}`);
   process.exit(1);
+}
+
+/**
+ * How far the page's content goes past what the screen shows above the tab
+ * bar: what scrolls, and what a page of the screen's height lets overflow
+ * under the bar. Negative: the room left.
+ */
+async function overflowOf(page) {
+  return page.evaluate(() => {
+    const bar = [...document.querySelectorAll('[class*="__fixed"]')].find(
+      (element) => element.getBoundingClientRect().height > 0 && getComputedStyle(element).display !== 'none',
+    );
+    const limit = bar ? bar.getBoundingClientRect().top : innerHeight;
+    let bottom = 0;
+    for (const element of document.querySelectorAll('main *')) {
+      const box = element.getBoundingClientRect();
+      if (box.height > 0 && getComputedStyle(element).visibility !== 'hidden') bottom = Math.max(bottom, box.bottom + scrollY);
+    }
+    const scroller = document.scrollingElement;
+    return scroller.scrollHeight > innerHeight ? scroller.scrollHeight - innerHeight : Math.round(bottom - limit);
+  });
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -203,6 +227,10 @@ async function main() {
       await page.screenshot({ path: file, fullPage: options.full });
       const landed = new URL(page.url()).pathname;
       console.log(`${file}  (${response?.status() ?? '?'}${landed !== route.split('?')[0] ? `, landed on ${landed}` : ''})`);
+      if (options.fit) {
+        const over = await overflowOf(page);
+        console.log(over > 0 ? `  ! scrolls: ${over} px past the screen` : `  ✓ fits, ${-over} px to spare`);
+      }
       for (const problem of [...new Set(problems)]) console.log(`  ! ${problem.slice(0, 400)}`);
     }
     await context.close();

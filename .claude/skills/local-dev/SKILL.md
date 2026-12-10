@@ -48,6 +48,7 @@ node .claude/scripts/shot.mjs c/heritage c/heritage/collection --as alice --open
 - It prints one PNG path per route. Read the PNG to look at it, then any `!` lines under it: console errors and warnings, what the dev overlay's red "Issues" badge counts.
 - `--as <name>` signs a test player up once, through the real form and the Mailpit link, then reuses the session and credentials kept in `.claude/run/players/`. `--open N` opens N of their packs first (a new player has 10 and an empty collection).
 - Without `--as`, you are a visitor. Phone (`--phone`, Pixel 7 with touch, which gets the thumb layout under 720 px) or a 1280 × 800 screen. There is one theme (the dark vitrail), so no theme option. Motion is reduced unless `--motion`.
+- `--fit` says whether the page's content fits the screen above the tab bar, or by how many pixels it scrolls: a game's screens must fit a phone's (see "UI").
 - Write routes without the leading slash, or let the script undo Git Bash's rewriting of `/x` into `C:/Program Files/Git/x`. Same for `wu warm`.
 - Check a UI change on both a phone and a wide screen. `/design` shows every component, variant and state (404 in production).
 - The back-office needs the `ADMIN_EMAIL` account with an authenticator (TOTP). `e2e/admin.spec.ts` shows how to set it up from a test with `totp()` from `e2e/helpers.ts`. `shot.mjs` doesn't do it.

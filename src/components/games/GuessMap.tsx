@@ -124,7 +124,12 @@ export function GuessMap({
     const point = new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse());
     return { x: point.x, y: point.y };
   };
-  const unitsPerPixel = () => view.w / (svg.current?.getBoundingClientRect().width || FULL.w);
+  // On a phone the map may be wider or taller than France: the drawing fits
+  // within it (the SVG's default "meet"), so its scale is the smaller one
+  const unitsPerPixel = () => {
+    const box = svg.current?.getBoundingClientRect();
+    return box?.width && box.height ? Math.max(view.w / box.width, view.h / box.height) : view.w / FULL.w;
+  };
 
   const placeAt = (x: number, y: number) => {
     if (!onPlace) return;

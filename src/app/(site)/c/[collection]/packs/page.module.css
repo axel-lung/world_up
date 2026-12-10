@@ -87,3 +87,59 @@ main.page {
   font-size: 15px;
   font-weight: 700;
 }
+
+/* On a phone, the featured week, the odds and the history as pills on one
+   line, so that the page fits the screen */
+.links {
+  display: flex;
+  gap: 8px;
+}
+
+.link {
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 2px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-heading);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.link:active {
+  background: var(--color-bar);
+}
+
+.link[data-tone='sage'] {
+  border-color: var(--color-moss-edge);
+}
+
+.link svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--color-accent);
+}
+
+.link[data-tone='sage'] svg {
+  color: var(--color-sage);
+}
+
+.linkText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 719px) {
+  main.page {
+    gap: 12px;
+  }
+}

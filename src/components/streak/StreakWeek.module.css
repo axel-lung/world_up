@@ -118,3 +118,15 @@
   font-size: 14px;
   line-height: 1.35;
 }
+
+/* A short phone screen (the packs page fits it): the week without its line,
+   which the streak's screen gives */
+@media (max-width: 719px) and (max-height: 760px) {
+  .panel {
+    gap: 10px;
+  }
+
+  .lead {
+    display: none;
+  }
+}

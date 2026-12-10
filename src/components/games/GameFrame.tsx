@@ -12,8 +12,9 @@ import styles from './GameFrame.module.css';
 // screen before the game; and the photo shown full screen.
 
 /**
- * The page's head. While a step runs (`playing`), a bar: back, what the step
- * is, the clock; the title stays for screen readers. The tab bar steps aside
+ * The page's head. While a step runs, or its result shows (`playing`), a
+ * bar: back, what the step is, the clock or the points; the title stays for
+ * screen readers. The tab bar steps aside
  * meanwhile, so that the photo, the answers and the clock fit one screen.
  */
 export function GameHead({

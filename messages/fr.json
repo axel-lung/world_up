@@ -358,6 +358,9 @@
     "odds": "Probabilités de chaque rareté",
     "oddsHistory": "Tout savoir sur les probabilités",
     "history": "Historique de mes ouvertures",
+    "oddsShort": "Probabilités",
+    "historyShort": "Historique",
+    "more": "Autour des paquets",
     "streakTitle": "Série · {days, plural, one {# jour} other {# jours}}",
     "streakBonus": "Bonus dans {left, plural, one {# jour} other {# jours}}",
     "today": "Auj.",
@@ -2057,6 +2060,9 @@
     "seeCard": "Voir la carte",
     "none": "Aucune fusion n'est ouverte pour le moment.",
     "seeDuplicates": "Voir mes doublons",
+    "duplicatesShort": "Doublons",
+    "howItWorks": "Comment ça marche",
+    "spareShort": "{spare}/{cost}",
     "link": "Fusionner des doublons"
   },
   "Challenges": {

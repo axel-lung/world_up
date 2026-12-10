@@ -34,20 +34,22 @@ function useErrorText() {
 function Detail({ photo, step, answer }: { photo: string | null; step: number; answer: RiddleAnswer | null }) {
   const t = useTranslations('Games');
   return (
-    <figure className={styles.frame} data-solved={answer ? true : undefined}>
-      {photo ? (
-        <>
-          {/* The server cuts the detail: the address names no monument */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img key={photo} src={photo} alt={answer ? displayName(answer.name) : t('riddle.detailAlt', { step: step + 1 })} />
-          {!answer && <figcaption className={styles.zoom}>{t('riddle.zoom', { step: step + 1, steps: lastStep + 1 })}</figcaption>}
-        </>
-      ) : (
-        <span className={styles.veiled}>
-          <Hourglass aria-hidden />
-        </span>
-      )}
-    </figure>
+    <div className={styles.slot}>
+      <figure className={styles.frame} data-solved={answer ? true : undefined}>
+        {photo ? (
+          <>
+            {/* The server cuts the detail: the address names no monument */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img key={photo} src={photo} alt={answer ? displayName(answer.name) : t('riddle.detailAlt', { step: step + 1 })} />
+            {!answer && <figcaption className={styles.zoom}>{t('riddle.zoom', { step: step + 1, steps: lastStep + 1 })}</figcaption>}
+          </>
+        ) : (
+          <span className={styles.veiled}>
+            <Hourglass aria-hidden />
+          </span>
+        )}
+      </figure>
+    </div>
   );
 }
 
@@ -261,25 +263,27 @@ export function DailyRiddle({
     return (
       <>
         {head(false)}
-        <div className={styles.result} data-tone={status === 'solved' ? 'won' : 'lost'} role="status">
-          {status === 'solved' ? (
-            <>
-              <p className={styles.resultTitle}>{t('riddle.foundIn', { tries: wrong.length + view.timeouts + 1 })}</p>
-              {view.coins > 0 && <p className={styles.resultCoins}>+{t('coins', { coins: view.coins })}</p>}
-            </>
-          ) : (
-            <p className={styles.resultTitle}>{t('riddle.lostTitle')}</p>
-          )}
-          <p className={styles.resultNext}>{t('riddle.comeBack')}</p>
-        </div>
-        <Detail photo={photoUrl(photoBase, { day, step: lastStep })} step={lastStep} answer={answer} />
-        <Answer answer={answer} cardHref={`${cardBase}/${answer.slug}`} />
-        <Choices choices={view.choices} wrong={wrong} right={answer.id} sending={null} disabled onChoose={() => {}} />
-        <div className={styles.after}>
-          <ButtonLink href={practiceHref} icon={<RotateCw aria-hidden />}>
-            {t('practice.title')}
-          </ButtonLink>
-          <ButtonLink href={backHref}>{t('otherGames')}</ButtonLink>
+        <div className={styles.board} data-fit data-over>
+          <div className={styles.result} data-tone={status === 'solved' ? 'won' : 'lost'} role="status">
+            {status === 'solved' ? (
+              <>
+                <p className={styles.resultTitle}>{t('riddle.foundIn', { tries: wrong.length + view.timeouts + 1 })}</p>
+                {view.coins > 0 && <p className={styles.resultCoins}>+{t('coins', { coins: view.coins })}</p>}
+              </>
+            ) : (
+              <p className={styles.resultTitle}>{t('riddle.lostTitle')}</p>
+            )}
+            <p className={styles.resultNext}>{t('riddle.comeBack')}</p>
+          </div>
+          <Detail photo={photoUrl(photoBase, { day, step: lastStep })} step={lastStep} answer={answer} />
+          <Answer answer={answer} cardHref={`${cardBase}/${answer.slug}`} />
+          <Choices choices={view.choices} wrong={wrong} right={answer.id} sending={null} disabled onChoose={() => {}} />
+          <div className={styles.after}>
+            <ButtonLink href={practiceHref} icon={<RotateCw aria-hidden />}>
+              {t('practice.title')}
+            </ButtonLink>
+            <ButtonLink href={backHref}>{t('otherGames')}</ButtonLink>
+          </div>
         </div>
       </>
     );
@@ -288,7 +292,7 @@ export function DailyRiddle({
   return (
     <>
       {head(true)}
-      <div className={styles.board}>
+      <div className={styles.board} data-fit>
         <Detail photo={photoUrl(photoBase, { day, step: view.step })} step={view.step} answer={null} />
         <Flash message={message} />
         <Choices choices={view.choices} wrong={wrong} right={null} sending={sending} disabled={pending} onChoose={send} />
@@ -396,7 +400,7 @@ export function PracticeRiddle({
         )}
       </GameHead>
       {!playing && <p className={styles.practiceTally}>{t('practice.score', score)}</p>}
-      <div className={styles.board}>
+      <div className={styles.board} data-fit data-over={playing ? undefined : true}>
         <Detail photo={photoUrl(photoBase, { t: round.token, step })} step={step} answer={answer?.card ?? null} />
         <Flash message={message} />
         {answer && <Answer answer={answer.card} cardHref={`${cardBase}/${answer.card.slug}`} />}

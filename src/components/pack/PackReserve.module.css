@@ -285,3 +285,22 @@
   line-height: 1.35;
   color: var(--color-text-soft);
 }
+
+/* A short phone screen (the packs page fits it): the dial without its title,
+   which the section's heading still reads out */
+@media (max-width: 719px) and (max-height: 760px) {
+  .dial {
+    gap: 10px;
+  }
+
+  .dialTitle {
+    display: none;
+  }
+}
+
+/* A very short phone screen: the dial without its rule either, which /rules gives */
+@media (max-width: 719px) and (max-height: 660px) {
+  .dialHint {
+    display: none;
+  }
+}

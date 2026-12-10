@@ -23,7 +23,9 @@ main.page {
 }
 
 .resultCard {
-  width: min(320px, 80vw);
+  /* The whole card within the sheet, on a short screen too: 100:155, and more
+     with a long name */
+  width: min(320px, 80vw, (100dvh - 290px) / 1.75);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -81,4 +83,104 @@ main.page {
   margin: 0;
   color: var(--color-text-muted);
   font-size: 14px;
+}
+
+/* On a phone the five rarities fit the screen: a rarity on two lines, the
+   recipe then a thin bar and the count, the button an icon on their right */
+.meter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  flex: 1;
+  height: 8px;
+  padding: 1px;
+  border-radius: 999px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--color-line);
+}
+
+.track > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f6b877, #c8743c);
+}
+
+.track[data-ready] > span {
+  background: linear-gradient(180deg, #b3ae70, #7d7a45);
+}
+
+@media (max-width: 719px) {
+  .options {
+    gap: 8px;
+  }
+
+  .option {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'recipe button'
+      'meter button'
+      'lacking lacking';
+    gap: 6px 12px;
+    align-items: center;
+    padding: 7px 10px 8px 12px;
+  }
+
+  .recipe {
+    grid-area: recipe;
+    flex-wrap: nowrap;
+    gap: 4px;
+    zoom: 0.85;
+  }
+
+  .arrow {
+    flex: none;
+  }
+
+  .meter {
+    grid-area: meter;
+  }
+
+  .lacking {
+    grid-area: lacking;
+    font-size: 12.5px;
+  }
+
+  .option form {
+    grid-area: button;
+  }
+
+  .option form button {
+    width: 48px;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .submitText {
+    display: none;
+  }
+}
+
+/* A narrow phone: the stickers smaller still, so that the rarest recipe
+   stays clear of the button */
+@media (max-width: 400px) {
+  .recipe {
+    zoom: 0.74;
+  }
+}
+
+/* A short phone screen: the rarities without how many cards are lacking */
+@media (max-width: 719px) and (max-height: 760px) {
+  .lacking {
+    display: none;
+  }
 }

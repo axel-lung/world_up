@@ -152,17 +152,26 @@
   line-height: 1.1;
 }
 
-/* During a game on a phone (compact): the map takes the height the photo and
-   the button leave, the overseas insets a thin row under it */
+/* During a game on a phone (compact): the map takes the height its parent
+   gives it (what the photo, the outcome and the button leave on the screen),
+   France drawn at its own proportions within it, the overseas insets a thin
+   row under it */
 @media (max-width: 719px) {
   .wrap[data-compact] {
+    flex: 1 1 0;
+    min-height: 0;
     gap: 6px;
   }
 
+  .wrap[data-compact] .metro {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
   .wrap[data-compact] .svg {
-    max-height: calc(100dvh - 24dvh - 290px);
-    min-height: 220px;
-    margin: 0 auto;
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
   }
 
   .wrap[data-compact] .controls {
@@ -178,14 +187,6 @@
     max-height: calc(100vh - 330px);
     min-height: 320px;
     margin: 0 auto;
-  }
-}
-
-/* A result on a phone: the map under the outcome, shorter */
-@media (max-width: 719px) {
-  .wrap[data-compact='result'] .svg {
-    max-height: 34dvh;
-    min-height: 180px;
   }
 }
 

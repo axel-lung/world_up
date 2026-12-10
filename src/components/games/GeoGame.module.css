@@ -16,6 +16,39 @@
   min-width: 0;
 }
 
+/* On a phone a board fills the screen (data-fit): the map, in a block that
+   passes its height on to it, takes what the rest leaves */
+@media (max-width: 719px) {
+  .play > *,
+  .resultBoard > *,
+  .final > * {
+    flex: none;
+  }
+
+  .playPhoto {
+    height: 22dvh;
+    min-height: 110px;
+  }
+
+  .playMap,
+  .resultMap,
+  .finalMap {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .play > .playMap,
+  .resultBoard > .resultMap {
+    flex: 1 1 0;
+    min-height: 180px;
+  }
+
+  .final > .finalMap {
+    flex: 1 1 0;
+    min-height: 120px;
+  }
+}
+
 .playSend {
   display: flex;
   flex-direction: column;
@@ -55,6 +88,8 @@
 }
 
 .round {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   color: var(--color-accent-strong);
   font-family: var(--font-figure);
@@ -108,7 +143,13 @@
   background: var(--sticker-paper);
 }
 
-/* A photo placed */
+/* A photo placed; the day's score */
+.final {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .resultBoard {
   display: flex;
   flex-direction: column;
@@ -325,5 +366,100 @@
 @media (prefers-reduced-motion: reduce) {
   .points strong {
     animation: none;
+  }
+}
+
+/* On a phone the outcome and the day's score keep to a few lines, so that the
+   map keeps its share of the screen */
+@media (max-width: 719px) {
+  .outcome {
+    gap: 2px;
+    padding: 10px 12px;
+  }
+
+  .outcome .points strong {
+    font-size: 24px;
+  }
+
+  .monument strong {
+    font-size: 15px;
+  }
+
+  .credit {
+    font-size: 11.5px;
+    line-height: 1.3;
+  }
+
+  .final > .summary {
+    flex: none;
+  }
+
+  .summary {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 12px;
+    padding: 10px 14px;
+  }
+
+  .trophy {
+    width: 24px;
+    height: 24px;
+  }
+
+  .coins {
+    font-size: 18px;
+  }
+
+  .summaryNext {
+    flex-basis: 100%;
+    font-size: 12.5px;
+  }
+
+  .final .points strong {
+    font-size: 24px;
+  }
+
+  .results {
+    gap: 4px;
+  }
+
+  /* A photo on one line, its score's bar along the row's foot */
+  .results li {
+    position: relative;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 4px 10px 6px;
+    overflow: hidden;
+  }
+
+  .results li svg {
+    grid-row: auto;
+    width: 16px;
+    height: 16px;
+  }
+
+  .results a {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .resultMeta {
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  .bar {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    border-radius: 0;
+  }
+
+  .after > * {
+    flex: 1 1 0;
   }
 }

@@ -12,6 +12,24 @@
   main.page[data-tight] {
     gap: 12px;
   }
+
+  /* A game's screen fits the phone's, with no scrolling: the page takes the
+     screen's height (above the tab bar, when it shows), and its part marked
+     data-fit (a detail, a map) the height the rest leaves. What can't shrink
+     further still overflows, rather than be cut. */
+  main.page:has(> [data-fit]) {
+    height: calc(100dvh - var(--tab-bar-offset));
+    padding-bottom: 12px;
+  }
+
+  main.page:has(> [data-fit]) > * {
+    flex: none;
+  }
+
+  main.page:has(> [data-fit]) > [data-fit] {
+    flex: 1 1 0;
+    min-height: 0;
+  }
 }
 
 /* The page's head: the title, and what goes on its right */

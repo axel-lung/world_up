@@ -1,13 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { ArrowRight, Combine, Copy } from 'lucide-react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { Card } from '@/components/card/Card';
 import { RarityBadge } from '@/components/rarity/Rarity';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Gauge } from '@/components/ui/Gauge';
+import { MoreInfo } from '@/components/ui/MoreInfo';
 import { Notice } from '@/components/ui/Notice';
+import { Sheet } from '@/components/ui/Sheet';
 import { ownedCard } from '@/lib/game/collection';
 import { fusionOptions, getFusion } from '@/lib/game/fusions';
 import { gamePath } from '@/lib/game/paths';
@@ -59,6 +62,10 @@ export default async function FusionPage({ params, searchParams }: PageProps<'/c
     <main className={`${styles.page} ${phone.page} ${own.page}`}>
       <header className={phone.head}>
         <h1>{t('heading')}</h1>
+        <Link href={`${paths.collection}?tab=duplicates`} className={`${phone.pill} phone-only`}>
+          <Copy aria-hidden />
+          {t('duplicatesShort')}
+        </Link>
       </header>
 
       {outcome.error && (
@@ -67,31 +74,35 @@ export default async function FusionPage({ params, searchParams }: PageProps<'/c
         </Notice>
       )}
 
+      {/* The card a fusion gave, over the page: the list stays where it was */}
       {fusion && card && (
-        <section className={own.result} aria-labelledby="result-heading">
-          <h2 id="result-heading" className="sr-only">
-            {t('resultHeading')}
-          </h2>
-          <p className={own.resultTag} data-new={fusion.isNew || undefined}>
-            {outcome.wished ? t('resultWished') : fusion.isNew ? t('resultNew') : t('resultCopy')}
-          </p>
-          <div className={own.resultCard}>
-            <Card
-              card={card.data}
-              collection={{ name: collection.name, emblem: collection.emblem }}
-              size="large"
-              state={card.state}
-              copies={card.copies}
-              isNew={fusion.isNew}
-              href={card.href ?? undefined}
-              sizes="(max-width: 720px) 80vw, 320px"
-              priority
-            />
+        <Sheet title={t('resultHeading')} closeHref={paths.fusion}>
+          <div className={own.result}>
+            <p className={own.resultTag} data-new={fusion.isNew || undefined}>
+              {outcome.wished ? t('resultWished') : fusion.isNew ? t('resultNew') : t('resultCopy')}
+            </p>
+            <div className={own.resultCard}>
+              <Card
+                card={card.data}
+                collection={{ name: collection.name, emblem: collection.emblem }}
+                size="large"
+                state={card.state}
+                copies={card.copies}
+                isNew={fusion.isNew}
+                href={card.href ?? undefined}
+                sizes="(max-width: 720px) 80vw, 320px"
+                priority
+              />
+            </div>
           </div>
-        </section>
+        </Sheet>
       )}
 
-      <p className={phone.muted}>{t('intro')}</p>
+      <p className={`${phone.muted} wide-only`}>{t('intro')}</p>
+      <MoreInfo summary={t('howItWorks')} className="phone-only">
+        <p>{t('intro')}</p>
+        <p>{t('keeps')}</p>
+      </MoreInfo>
 
       {options.length === 0 ? (
         <p className={phone.muted}>{t('none')}</p>
@@ -109,12 +120,22 @@ export default async function FusionPage({ params, searchParams }: PageProps<'/c
                   <RarityBadge rarity={option.target} tilted={false} />
                   <span className="sr-only">{t('cost', { cost: option.cost, from, to })}</span>
                 </p>
-                <Gauge
-                  label={t('spare', { spare: option.spare, cost: option.cost })}
-                  value={option.spare / option.cost}
-                  size="small"
-                  tone={ready ? 'sage' : 'accent'}
-                />
+                <div className={`${own.gauge} wide-only`}>
+                  <Gauge
+                    label={t('spare', { spare: option.spare, cost: option.cost })}
+                    value={option.spare / option.cost}
+                    size="small"
+                    tone={ready ? 'sage' : 'accent'}
+                  />
+                </div>
+                {/* On a phone, a thin bar and the count, so that the five rarities fit the screen */}
+                <p className={`${own.meter} phone-only`}>
+                  <span className={own.track} data-ready={ready || undefined} aria-hidden="true">
+                    <span style={{ width: `${Math.min(100, (option.spare / option.cost) * 100)}%` }} />
+                  </span>
+                  <span aria-hidden="true">{t('spareShort', { spare: option.spare, cost: option.cost })}</span>
+                  <span className="sr-only">{t('spare', { spare: option.spare, cost: option.cost })}</span>
+                </p>
                 <p className={own.lacking}>{t('lacking', { lacking: option.lacking, to })}</p>
                 <form action={fuseAction}>
                   <input type="hidden" name="collection" value={collection.slug} />
@@ -128,7 +149,7 @@ export default async function FusionPage({ params, searchParams }: PageProps<'/c
                     icon={<Combine aria-hidden />}
                     aria-label={t('submitLabel', { cost: option.cost, from, to })}
                   >
-                    {t('submit')}
+                    <span className={own.submitText}>{t('submit')}</span>
                   </Button>
                 </form>
               </li>
@@ -137,8 +158,8 @@ export default async function FusionPage({ params, searchParams }: PageProps<'/c
         </ul>
       )}
 
-      <p className={phone.muted}>{t('keeps')}</p>
-      <div className={styles.actions}>
+      <p className={`${phone.muted} wide-only`}>{t('keeps')}</p>
+      <div className={`${styles.actions} wide-only`}>
         <ButtonLink href={`${paths.collection}?tab=duplicates`} variant="ghost" icon={<Copy aria-hidden />}>
           {t('seeDuplicates')}
         </ButtonLink>

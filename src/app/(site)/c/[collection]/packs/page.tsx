@@ -64,7 +64,7 @@ export default async function PacksPage({ params }: PageProps<'/c/[collection]/p
         </Link>
       </header>
 
-      <StoneArch as="section" align="center" aria-labelledby="reserve-heading">
+      <StoneArch as="section" rose="compact" align="center" aria-labelledby="reserve-heading">
         <h2 id="reserve-heading" className="sr-only">
           {t('reserveHeading')}
         </h2>
@@ -80,7 +80,25 @@ export default async function PacksPage({ params }: PageProps<'/c/[collection]/p
 
       <StreakWeek view={streak} />
 
-      <ul className={phone.rows}>
+      {/* On a phone the page fits the screen: the rows below become pills */}
+      <nav className={`${own.links} phone-only`} aria-label={t('more')}>
+        {featured && featured.sharePerMillion > 0 && (
+          <Link href="/odds#featured" className={own.link} data-tone="sage" aria-label={t('featured', { place: featuredName })}>
+            <Sparkles aria-hidden />
+            <span className={own.linkText}>{featuredName}</span>
+          </Link>
+        )}
+        <Link href="/odds" className={own.link}>
+          <Percent aria-hidden />
+          {t('oddsShort')}
+        </Link>
+        <Link href={paths.history} className={own.link}>
+          <History aria-hidden />
+          {t('historyShort')}
+        </Link>
+      </nav>
+
+      <ul className={`${phone.rows} wide-only`}>
         {featured && featured.sharePerMillion > 0 && (
           <li>
             <Link href="/odds#featured" className={phone.row}>

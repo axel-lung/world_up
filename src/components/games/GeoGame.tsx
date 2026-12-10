@@ -109,7 +109,7 @@ function PlayBoard({
 }) {
   const t = useTranslations('Games');
   return (
-    <div className={styles.play}>
+    <div className={styles.play} data-fit>
       <ZoomablePhoto src={photo} alt={t('geo.photoAlt')} className={styles.playPhoto} />
       <div className={styles.playMap}>
         <GuessMap marks={[]} pending={placed} onPlace={onPlace} compact="play" />
@@ -149,7 +149,7 @@ function ResultBoard({
 }) {
   const t = useTranslations('Games');
   return (
-    <div className={styles.resultBoard}>
+    <div className={styles.resultBoard} data-fit>
       <div className={styles.resultRow}>
         <ZoomablePhoto src={photo} alt={displayName(outcome.answer.name)} className={styles.resultPhoto} />
         <RoundOutcome outcome={outcome} cardHref={cardHref} />
@@ -248,12 +248,12 @@ export function DailyGeoGame({
     const finished = last.position >= rounds;
     return (
       <>
-        <GameHead title={title} backHref={backHref} immersive={!finished}>
+        <GameHead title={title} backHref={backHref} playing immersive={!finished}>
+          <span className={styles.round}>
+            {t('geo.round', { position: last.position, rounds })} · {t('geo.sofar', { total: format.number(view.total) })}
+          </span>
           <Progress rounds={rounds} results={results} current={null} />
         </GameHead>
-        <p className={styles.round}>
-          {t('geo.round', { position: last.position, rounds })} · {t('geo.sofar', { total: format.number(view.total) })}
-        </p>
         <ResultBoard
           outcome={last}
           photo={photoOf(last.position)}
@@ -273,35 +273,39 @@ export function DailyGeoGame({
         <GameHead title={title} backHref={backHref}>
           <Progress rounds={rounds} results={results} current={null} />
         </GameHead>
-        <div className={styles.summary} role="status">
-          <Trophy aria-hidden className={styles.trophy} />
-          <p className={styles.points}>
-            <strong>{format.number(view.total)}</strong> / {format.number(MAX_GEO_SCORE * rounds)} {t('geo.points')}
-          </p>
-          {view.coins > 0 && <p className={styles.coins}>+{t('coins', { coins: view.coins })}</p>}
-          <p className={styles.summaryNext}>{t('geo.comeBack')}</p>
-        </div>
-        <GuessMap marks={results.map(markOf)} pending={null} onPlace={null} />
-        <ol className={styles.results}>
-          {results.map((result) => (
-            <li key={result.position}>
-              <MapPin aria-hidden />
-              <Link href={`${cardBase}/${result.answer.slug}`}>{displayName(result.answer.name)}</Link>
-              <span className={styles.resultMeta}>
-                {result.distanceMetres === null ? t('geo.timeUpShort') : distance(result.distanceMetres)} ·{' '}
-                {t('geo.score', { score: format.number(result.score) })}
-              </span>
-              <span className={styles.bar} aria-hidden="true">
-                <span style={{ transform: `scaleX(${result.score / MAX_GEO_SCORE})` }} />
-              </span>
-            </li>
-          ))}
-        </ol>
-        <div className={styles.after}>
-          <ButtonLink href={practiceHref} icon={<RotateCw aria-hidden />}>
-            {t('practice.title')}
-          </ButtonLink>
-          <ButtonLink href={backHref}>{t('otherGames')}</ButtonLink>
+        <div className={styles.final} data-fit>
+          <div className={styles.summary} role="status">
+            <Trophy aria-hidden className={styles.trophy} />
+            <p className={styles.points}>
+              <strong>{format.number(view.total)}</strong> / {format.number(MAX_GEO_SCORE * rounds)} {t('geo.points')}
+            </p>
+            {view.coins > 0 && <p className={styles.coins}>+{t('coins', { coins: view.coins })}</p>}
+            <p className={styles.summaryNext}>{t('geo.comeBack')}</p>
+          </div>
+          <div className={styles.finalMap}>
+            <GuessMap marks={results.map(markOf)} pending={null} onPlace={null} compact="result" />
+          </div>
+          <ol className={styles.results}>
+            {results.map((result) => (
+              <li key={result.position}>
+                <MapPin aria-hidden />
+                <Link href={`${cardBase}/${result.answer.slug}`}>{displayName(result.answer.name)}</Link>
+                <span className={styles.resultMeta}>
+                  {result.distanceMetres === null ? t('geo.timeUpShort') : distance(result.distanceMetres)} ·{' '}
+                  {t('geo.score', { score: format.number(result.score) })}
+                </span>
+                <span className={styles.bar} aria-hidden="true">
+                  <span style={{ transform: `scaleX(${result.score / MAX_GEO_SCORE})` }} />
+                </span>
+              </li>
+            ))}
+          </ol>
+          <div className={styles.after}>
+            <ButtonLink href={practiceHref} icon={<RotateCw aria-hidden />}>
+              {t('practice.title')}
+            </ButtonLink>
+            <ButtonLink href={backHref}>{t('otherGames')}</ButtonLink>
+          </div>
         </div>
       </>
     );
@@ -407,8 +411,9 @@ export function PracticeGeoGame({
   if (outcome) {
     return (
       <>
-        <GameHead title={t('practice.geoTitle')} backHref={backHref} immersive />
-        <p className={styles.round}>{tally}</p>
+        <GameHead title={t('practice.geoTitle')} backHref={backHref} playing>
+          <span className={styles.round}>{tally}</span>
+        </GameHead>
         <ResultBoard
           outcome={outcome}
           photo={photo}

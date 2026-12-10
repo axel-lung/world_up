@@ -119,3 +119,58 @@ main.page.wide {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* On a phone the hub fits the screen: each game a compact block, its two ways
+   in side by side */
+@media (max-width: 719px) {
+  .games {
+    gap: 12px;
+  }
+
+  .tile {
+    gap: 8px;
+    padding: 12px 14px 14px;
+  }
+
+  .tileHead h2 {
+    font-size: 18px;
+  }
+
+  .emblem {
+    width: 42px;
+    height: 42px;
+  }
+
+  .emblem svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .tile p {
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  .facts li {
+    padding: 2px 9px;
+    font-size: 12.5px;
+  }
+
+  .actions {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .actions > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+/* A short phone screen: a game without the sentence its screen before the
+   game gives in full; "Voir le résultat" says it is done */
+@media (max-width: 719px) and (max-height: 760px) {
+  .tile p {
+    display: none;
+  }
+}
