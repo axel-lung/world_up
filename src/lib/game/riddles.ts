@@ -6,6 +6,7 @@ import type { Rarity } from '@/lib/rarity';
 import { addCoins } from './coins';
 import { type RandomInt, secureRandom } from './draw';
 import { GameError } from './game-error';
+import { MINIGAME_RARITIES } from './minigame-cards';
 import { openPractice, sealPractice } from './practice-token';
 import { drawFocus, orderChoices, pickDecoys, riddleCoins, riddleLost, riddleStep } from './riddle';
 import { roundDeadline, roundExpired, roundRemainingMs } from './round-clock';
@@ -14,22 +15,24 @@ import { parisDay } from './streak';
 
 // "Quel est ce monument ?" (decided on 2026-12-08): one riddle a Paris day,
 // the same for every player, drawn on its first read among the visible cards
-// with a photo (owned or not). The page shows a detail of the photo, cut by
+// of MINIGAME_RARITIES with a photo (owned or not). The page shows a detail of the photo, cut by
 // the server (the photo route checks the step the player has reached), and
 // four names; each wrong answer widens the detail. Each step lasts
 // game_rules.minigame_round_seconds (decided on 2026-12-09): one run out of
 // time counts as a wrong answer, and a fourth loss loses the riddle. Solved at
 // the first, second or third try, it pays game_rules.riddle_coins_*; the
 // fourth pays nothing.
-// The practice rounds are any card, as often as wished, and pay nothing.
+// The practice rounds are any such card, as often as wished, and pay nothing.
 
 type Executor = Database | Transaction;
 
 /** Days a card waits before it can be the day's riddle again, as long as others are left. */
 const RIDDLE_REPEAT_DAYS = 365;
 
-const visibleWithPhoto = (collectionId: number) =>
-  and(eq(cards.collectionId, collectionId), isNull(cards.hiddenReason), isNotNull(cards.photoImage), isNotNull(cards.photoWidth));
+const nameable = (collectionId: number) =>
+  and(eq(cards.collectionId, collectionId), isNull(cards.hiddenReason), inArray(cards.rarity, MINIGAME_RARITIES));
+
+const playable = (collectionId: number) => and(nameable(collectionId), isNotNull(cards.photoImage), isNotNull(cards.photoWidth));
 
 export interface RiddleAnswer {
   id: number;
@@ -61,10 +64,10 @@ async function readAnswer(executor: Executor, cardId: number): Promise<RiddleAns
   return { ...answer, commonsUrl: commonsFile ? commonsFileUrl(commonsFile) : null };
 }
 
-/** A card with a photo drawn uniformly, avoiding the given ones while others are left; null without any. */
+/** A playable card drawn uniformly, avoiding the given ones while others are left; null without any. */
 async function drawPhotoCard(executor: Executor, collectionId: number, avoid: number[], random: RandomInt) {
   for (const exclude of avoid.length > 0 ? [avoid, []] : [[]]) {
-    const where = and(visibleWithPhoto(collectionId), exclude.length > 0 ? notInArray(cards.id, exclude) : undefined);
+    const where = and(playable(collectionId), exclude.length > 0 ? notInArray(cards.id, exclude) : undefined);
     const [{ total }] = await executor.select({ total: sql<number>`count(*)::int` }).from(cards).where(where);
     if (total === 0) continue;
     const [card] = await executor
@@ -79,12 +82,12 @@ async function drawPhotoCard(executor: Executor, collectionId: number, avoid: nu
   return null;
 }
 
-/** Three wrong names for a card: visible cards, of its family as long as it has some. */
+/** Three wrong names for a card: visible cards of the games' rarities (an obscure name would give the answer away), of its family as long as it has some. */
 async function drawDecoys(executor: Executor, collectionId: number, answer: { id: number; name: string; family: string | null }, random: RandomInt) {
   const candidates = await executor
     .select({ id: cards.id, name: cards.name, family: cards.family })
     .from(cards)
-    .where(and(eq(cards.collectionId, collectionId), isNull(cards.hiddenReason)));
+    .where(nameable(collectionId));
   return pickDecoys(answer, candidates, random).map((card) => card.id);
 }
 
@@ -110,7 +113,7 @@ async function readRiddle(executor: Executor, collectionId: number, day: string)
   return row ?? null;
 }
 
-/** The day's riddle, drawn on its first read under a lock on the day; null when no card has a photo. */
+/** The day's riddle, drawn on its first read under a lock on the day; null when no card can be played. */
 export async function ensureRiddle(
   database: Database,
   collectionId: number,
@@ -446,7 +449,7 @@ export interface PracticeRound {
   choices: RiddleChoice[];
 }
 
-/** A practice riddle: any visible card with a photo, sealed in a token. Null when no card has a photo. */
+/** A practice riddle: any playable card, sealed in a token. Null when none can be played. */
 export async function newPracticeRiddle(collectionId: number, now: Date, random: RandomInt = secureRandom): Promise<PracticeRound | null> {
   const card = await drawPhotoCard(db, collectionId, [], random);
   if (!card) return null;

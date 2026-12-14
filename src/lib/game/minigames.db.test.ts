@@ -8,7 +8,16 @@ import { cancelFeaturedWeek, planFeaturedWeek, RulesError } from './admin';
 import { rotationRegion } from './featured';
 import { currentFeaturedWeek } from './featured-weeks';
 import { GameError } from './game-error';
-import { ensureGeoDay, geoDayDone, geoRoundPhoto, getGeoDayView, guessGeo, startGeoRound } from './geo-games';
+import {
+  checkPracticeGeo,
+  ensureGeoDay,
+  geoDayDone,
+  geoRoundPhoto,
+  getGeoDayView,
+  guessGeo,
+  newPracticeGeo,
+  startGeoRound,
+} from './geo-games';
 import { openPack } from './packs';
 import {
   checkPracticeRiddle,
@@ -23,12 +32,15 @@ import {
 import { createTestCollection, createTestPlayer, deleteTestData, type TestCollection } from './testing';
 
 // Featured packs and the two daily mini-games (decided on 2026-12-08). Six
-// commons: three in the Loir-et-Cher, three in the Finistère.
-const ODDS = { legendary: 0, ultra: 0, super: 0, rare: 0, uncommon: 0, common: 1_000_000 };
+// ultra rares, three in the Loir-et-Cher and three in the Finistère, then
+// three supers the games never show.
+const ODDS = { legendary: 0, ultra: 1_000_000, super: 0, rare: 0, uncommon: 0, common: 0 };
 const LOIRE = [1, 2, 3];
 const BRITTANY = [4, 5, 6];
+const TOO_COMMON = [7, 8, 9];
 const brittany = (id: number) =>
   testCard(id, {
+    rarity: 'ultra',
     department_code: '29',
     department: 'Finistère',
     region: 'Bretagne',
@@ -52,10 +64,17 @@ async function newPlayer() {
 }
 
 beforeAll(async () => {
-  collection = await createTestCollection([...LOIRE.map((id) => testCard(id)), ...BRITTANY.map(brittany)], {
-    odds: ODDS,
-    rules: { geoRoundsPerDay: 3, geoPointsPerCoin: 1000, riddleCoinsFirst: 20, riddleCoinsSecond: 10, riddleCoinsThird: 5 },
-  });
+  collection = await createTestCollection(
+    [
+      ...LOIRE.map((id) => testCard(id, { rarity: 'ultra' })),
+      ...BRITTANY.map(brittany),
+      ...TOO_COMMON.map((id) => testCard(id, { rarity: 'super' })),
+    ],
+    {
+      odds: ODDS,
+      rules: { geoRoundsPerDay: 3, geoPointsPerCoin: 1000, riddleCoinsFirst: 20, riddleCoinsSecond: 10, riddleCoinsThird: 5 },
+    },
+  );
   const rows = await db.select({ id: cards.id, slug: cards.slug }).from(cards).where(eq(cards.collectionId, collection.id));
   cardIds = new Map(rows.map((row) => [row.slug, row.id]));
 });
@@ -116,6 +135,23 @@ describe('featured packs', () => {
     // A week begun keeps its share
     await db.update(gameRules).set({ featuredSharePerMillion: 0 }).where(eq(gameRules.collectionId, collection.id));
     expect(await currentFeaturedWeek(collection.id, at(14))).toMatchObject({ sharePerMillion: 1_000_000 });
+  });
+});
+
+describe('the cards the mini-games draw among', () => {
+  it('are the legendary and ultra rare ones, the wrong names too', async () => {
+    vi.stubEnv('AUTH_SECRET', 'test-secret');
+    const famous = [...LOIRE, ...BRITTANY].map(idOf);
+    // Every place a draw can fall on, the rarer cards' and the others'
+    for (let place = 0; place < 9; place++) {
+      const random = (max: number) => Math.min(place, max - 1);
+      const riddle = (await newPracticeRiddle(collection.id, t0, random))!;
+      expect(riddle.choices).toHaveLength(4);
+      expect(riddle.choices.every((choice) => famous.includes(choice.id))).toBe(true);
+      const geo = (await newPracticeGeo(collection.id, t0, random))!;
+      const { answer } = (await checkPracticeGeo(geo, null, t0))!;
+      expect(answer.rarity).toBe('ultra');
+    }
   });
 });
 

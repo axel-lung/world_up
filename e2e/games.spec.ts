@@ -17,8 +17,8 @@ let collection: TestCollection;
 const players: Player[] = [];
 
 test.beforeAll(async () => {
-  collection = await createTestCollection([1, 2, 3, 4, 5].map((id) => testCard(id)), {
-    odds: { legendary: 0, ultra: 0, super: 0, rare: 0, uncommon: 0, common: 1_000_000 },
+  collection = await createTestCollection([1, 2, 3, 4, 5].map((id) => testCard(id, { rarity: 'ultra' })), {
+    odds: { legendary: 0, ultra: 1_000_000, super: 0, rare: 0, uncommon: 0, common: 0 },
     rules: { geoRoundsPerDay: 1, minigameRoundSeconds: 10 },
   });
 });
@@ -48,13 +48,14 @@ test('the riddle starts from its screen, runs against the clock and ends on the 
   await expect(page.getByRole('link', { name: 'Collection' })).toBeHidden();
   const choices = page.getByRole('list').last().getByRole('button');
   await expect(choices).toHaveCount(4);
-  // Answer until found: each wrong answer strikes its name out
+  // Answer until found: each wrong answer strikes its name out. The message
+  // of the previous one may still show, so the names left tell the answer came.
+  const open = choices.and(page.locator(':not([disabled])'));
+  const found = page.getByText(/^Trouvé en/);
   for (let i = 0; i < 4; i++) {
-    const open = choices.and(page.locator(':not([disabled])')).first();
-    await open.click();
-    const outcome = page.getByRole('status').filter({ hasText: /Raté|Trouvé en/ });
-    await expect(outcome).toBeVisible();
-    if (await page.getByText(/^Trouvé en/).isVisible()) break;
+    await open.first().click();
+    await expect.poll(async () => (await found.isVisible()) || (await open.count()) === 3 - i).toBe(true);
+    if (await found.isVisible()) break;
   }
   await expect(page.getByText(/^Trouvé en \d essais? !$/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Voir la carte' })).toBeVisible();

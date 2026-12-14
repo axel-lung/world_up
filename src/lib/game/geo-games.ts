@@ -9,6 +9,7 @@ import { addCoins } from './coins';
 import { type RandomInt, secureRandom } from './draw';
 import { GameError } from './game-error';
 import { geoCoins, geoScore, validPoint } from './geo-game';
+import { MINIGAME_RARITIES } from './minigame-cards';
 import { openPractice, sealPractice } from './practice-token';
 import { getGameRules } from './rules';
 import { roundDeadline, roundExpired, roundRemainingMs } from './round-clock';
@@ -16,7 +17,8 @@ import { parisDay } from './streak';
 
 // "Où est-ce ?" (decided on 2026-12-08): each Paris day, game_rules.
 // geo_rounds_per_day photos of monuments, the same for every player, drawn on
-// the day's first read among the visible cards with a photo and a point in a
+// the day's first read among the visible cards of
+// MINIGAME_RARITIES with a photo and a point in a
 // department the map draws (the metropolitan ones and the five overseas). The
 // player places each on the map of France, one after the other, within
 // game_rules.minigame_round_seconds of its showing (decided on 2026-12-09:
@@ -37,6 +39,7 @@ const playable = (collectionId: number) =>
   and(
     eq(cards.collectionId, collectionId),
     isNull(cards.hiddenReason),
+    inArray(cards.rarity, MINIGAME_RARITIES),
     isNotNull(cards.photoImage),
     isNotNull(cards.latitude),
     isNotNull(cards.longitude),
