@@ -7,6 +7,7 @@ import { PracticeGeoGame } from '@/components/games/GeoGame';
 import { newPracticeGeo } from '@/lib/game/geo-games';
 import { gamePath } from '@/lib/game/paths';
 import { getActiveCollection, getGameRules } from '@/lib/game/rules';
+import { allowHeavy } from '@/lib/heavy-requests';
 import { requireSession } from '@/lib/session';
 import phone from '../../../../../phone.module.css';
 import styles from '../../../game.module.css';
@@ -22,10 +23,12 @@ export default async function GeoPracticePage({ params }: PageProps<'/c/[collect
   const collection = await getActiveCollection((await params).collection);
   if (!collection) notFound();
   const paths = gamePath(collection.slug);
-  await requireSession(paths.geoPractice);
-  const [t, first, rules] = await Promise.all([
+  const { user } = await requireSession(paths.geoPractice);
+  const allowed = allowHeavy('practiceRound', user.id);
+  const [t, tGame, first, rules] = await Promise.all([
     getTranslations('Games'),
-    newPracticeGeo(collection.id, new Date()),
+    getTranslations('Game'),
+    allowed ? newPracticeGeo(collection.id, new Date()) : null,
     getGameRules(db, collection.id),
   ]);
 
@@ -43,7 +46,7 @@ export default async function GeoPracticePage({ params }: PageProps<'/c/[collect
       ) : (
         <>
           <GameHead title={t('practice.geoTitle')} backHref={paths.geo} />
-          <p className={phone.muted}>{t('none')}</p>
+          <p className={phone.muted}>{allowed ? t('none') : tGame('errors.practiceTooFast')}</p>
         </>
       )}
     </main>

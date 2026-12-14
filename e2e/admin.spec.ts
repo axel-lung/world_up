@@ -171,6 +171,11 @@ test.describe('back-office', () => {
     expect(await linkFromEmail(page.request, cheat.email, suspended)).toMatch(/\/terms$/);
     await expect.poll(() => countEmails(page.request, cheat.email, 'Votre compte World Up est rétabli'), { timeout: 45_000 }).toBe(1);
 
+    // The admin was told of the app set up, then of the session opened with it
+    for (const subject of ['World Up : double authentification activée', 'World Up : connexion au back-office']) {
+      await expect.poll(() => countEmails(page.request, admin.email, subject), { timeout: 45_000 }).toBeGreaterThan(0);
+    }
+
     const [account] = await db.select({ id: users.id }).from(users).where(eq(users.email, adminEmail!));
     await db.delete(auditLog).where(and(eq(auditLog.adminId, account.id), inArray(auditLog.targetType, ['collection', 'user'])));
   });

@@ -1,4 +1,4 @@
-import { ArrowLeftRight, CircleUser, Coins, House, Layers, PackageOpen } from 'lucide-react';
+import { ArrowLeftRight, CircleUser, Coins, House, Layers, PackageOpen, Puzzle } from 'lucide-react';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
@@ -112,7 +112,8 @@ export async function SiteAnnouncement() {
  * A player's navigation on a phone (TabBar.tsx): home, collection, the packs
  * (raised, with the packs waiting), the trades, which also stand for the
  * friends and the leaderboard (SocialTabs), with what waits for an answer,
- * and the profile. The market is reached from the collection and the cards.
+ * and the mini-games. The market is reached from the collection and the
+ * cards, the profile from the home (its coins, its "Compte" pill).
  * Nothing for a visitor.
  */
 export async function SiteTabBar() {
@@ -157,7 +158,7 @@ export async function SiteTabBar() {
           also: ['/friends', `${game.home}/friends`, '/leaderboard'],
           badge: waiting > 0 ? { value: waiting > 99 ? '99+' : String(waiting), label: tSocial('waiting', { count: waiting }) } : undefined,
         },
-        { href: '/account', label: t('profile'), icon: <CircleUser aria-hidden /> },
+        { href: game.games, label: t('games'), icon: <Puzzle aria-hidden />, prefix: true },
       ]}
     />
   );

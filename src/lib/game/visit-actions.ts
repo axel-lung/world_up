@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { db } from '@/db';
 import { cards } from '@/db/schema';
 import { cardColumns, printedSeries } from '@/lib/catalog/cards';
+import { reportServerError } from '@/lib/server-errors';
 import { requireSession } from '@/lib/session';
 import { type CollectionCard, toCollectionCard } from './collection';
 import { gamePath } from './paths';
@@ -58,6 +59,7 @@ export async function visitAction(input: {
     // Postgres's message only: Drizzle's own repeats the query's values (the player, the moment)
     const cause = error instanceof Error && error.cause instanceof Error ? error.cause : error;
     console.error('Visit failed:', cause instanceof Error ? cause.message : 'unknown error');
+    reportServerError('action visit');
     return { ok: false, error: 'server' };
   }
   if (!outcome) return { ok: false, error: 'gone' };

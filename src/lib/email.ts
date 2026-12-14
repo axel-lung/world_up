@@ -3,10 +3,18 @@
 export const EMAIL_TEMPLATES = [
   'verifyEmail',
   'resetPassword',
+  'passwordChanged',
   'existingAccount',
   'inactiveAccount',
   'accountSuspended',
   'accountRestored',
+  // To the administrator (src/lib/admin-alerts.ts)
+  'adminSignIn',
+  'adminTwoFactor',
+  'adminSignInFailures',
+  'signInFailures',
+  'serverErrors',
+  'backupMissing',
 ] as const;
 export type EmailTemplate = (typeof EMAIL_TEMPLATES)[number];
 
@@ -17,4 +25,8 @@ export interface EmailJob {
   url: string;
   /** A suspension's reason, written by the back-office: shown after the intro. */
   reason?: string;
+  /** An alert's figure, in its intro. */
+  count?: number;
+  /** An alert's details, one per line after the intro. */
+  lines?: string[];
 }

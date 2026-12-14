@@ -7,6 +7,7 @@ import { PracticeRiddle } from '@/components/games/Riddle';
 import { gamePath } from '@/lib/game/paths';
 import { newPracticeRiddle } from '@/lib/game/riddles';
 import { getActiveCollection, getGameRules } from '@/lib/game/rules';
+import { allowHeavy } from '@/lib/heavy-requests';
 import { requireSession } from '@/lib/session';
 import phone from '../../../../../phone.module.css';
 import styles from '../../../game.module.css';
@@ -22,10 +23,12 @@ export default async function RiddlePracticePage({ params }: PageProps<'/c/[coll
   const collection = await getActiveCollection((await params).collection);
   if (!collection) notFound();
   const paths = gamePath(collection.slug);
-  await requireSession(paths.riddlePractice);
-  const [t, first, rules] = await Promise.all([
+  const { user } = await requireSession(paths.riddlePractice);
+  const allowed = allowHeavy('practiceRound', user.id);
+  const [t, tGame, first, rules] = await Promise.all([
     getTranslations('Games'),
-    newPracticeRiddle(collection.id, new Date()),
+    getTranslations('Game'),
+    allowed ? newPracticeRiddle(collection.id, new Date()) : null,
     getGameRules(db, collection.id),
   ]);
 
@@ -43,7 +46,7 @@ export default async function RiddlePracticePage({ params }: PageProps<'/c/[coll
       ) : (
         <>
           <GameHead title={t('practice.riddleTitle')} backHref={paths.riddle} />
-          <p className={phone.muted}>{t('none')}</p>
+          <p className={phone.muted}>{allowed ? t('none') : tGame('errors.practiceTooFast')}</p>
         </>
       )}
     </main>

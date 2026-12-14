@@ -383,56 +383,6 @@ a.row:hover {
   }
 }
 
-/* Tiles side by side: an icon, a figure, a word */
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.tile {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-width: 0;
-  padding: 12px;
-  border: 2px solid var(--color-line);
-  border-radius: 18px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-a.tile:hover {
-  color: var(--color-text);
-}
-
-a.tile:active {
-  background: var(--color-surface-2);
-}
-
-.tile svg {
-  width: 18px;
-  height: 18px;
-  color: var(--color-link);
-}
-
-.tileValue {
-  margin-top: 4px;
-  font-family: var(--font-figure);
-  font-size: 20px;
-  line-height: 1.1;
-  color: var(--color-heading);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
-.tileLabel {
-  font-size: 14px;
-  color: var(--color-text-muted);
-}
-
 /* A share as a ring of glass leaded in ink: --ring-fill (an angle) in
    --ring-color, a percentage in the hole */
 .ring {

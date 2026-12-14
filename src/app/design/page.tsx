@@ -11,6 +11,7 @@ import {
   MapPin,
   Medal,
   PackageOpen,
+  Puzzle,
   Package,
   Pointer,
   Sparkle,
@@ -98,7 +99,7 @@ function tabBarSample(packs: number, waiting: number): TabBarItem[] {
       also: ['/friends', '/leaderboard'],
       badge: waiting > 0 ? { value: String(waiting), label: `${waiting} en attente de votre réponse` } : undefined,
     },
-    { href: '/account', label: 'Profil', icon: <CircleUser aria-hidden /> },
+    { href: '/c/heritage/games', label: 'Jeux', icon: <Puzzle aria-hidden />, prefix: true },
   ];
 }
 

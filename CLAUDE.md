@@ -20,7 +20,7 @@ Lot 1 (technical foundation, design system integration, player accounts) is vali
 - The launch collection's slug is `heritage` (routes under `/c/heritage/...`); a card's slug derives from its name (`chateau-de-chambord`). The full route table is in the spec's "Interface" section.
 - Every game table carries `collection_id` (friendships hold for the whole game, and a notification's is optional), and per-collection styling is read from `collections.theme`: adding a collection must not require new UI code.
 - Tunable rules (rarity odds, refill interval and reserve size, coins per opening, prices, duplicate resale value, subscriber perks) are database parameters, never code constants. Seed defaults: 10 packs at signup, 1 pack every 10 minutes, reserve capped at 10, 5 coins per opening.
-- Stack decisions: Drizzle (database access and migrations), Better Auth (accounts), GitHub (Actions CI, Dependabot), Brevo for e-mail (EU company; its transactional API in production and staging). Still open: Matomo or Plausible for analytics. Ask before picking one, then record the decision here.
+- Stack decisions: Drizzle (database access and migrations), Better Auth (accounts), GitHub (Actions CI, Dependabot, CodeQL), Brevo for e-mail (EU company; its transactional API in production and staging), server errors and security alerts by e-mail to `ADMIN_EMAIL` rather than an error-tracking service (decided on 2026-12-14). Still open: Matomo or Plausible for analytics. Ask before picking one, then record the decision here.
 - UI text addresses the player as "vous", like the design system.
 - `scripts/` is reserved for the Python catalogue pipeline. Node entry points live in `src/entrypoints/`.
 
@@ -36,7 +36,7 @@ A single multi-stage `Dockerfile` (Node 22 Alpine, Next.js `standalone` output) 
 | `worldup-web` | image default (Next.js server, port 3000) | Game, shop and back-office; the only service exposed through Traefik |
 | `worldup-worker` | `node worker.js` | pg-boss queue (catalogue import, e-mails); must finish its running job within 30 s of SIGTERM |
 
-`worldup-db` (Postgres) and `worldup-backup` (daily `pg_dump`, 14 days kept in `./backups`) complete the stack.
+`worldup-db` (Postgres) and `worldup-backup` (its own image, `backup/`: a daily `pg_dump`, encrypted and copied to an S3 bucket once `.env` says how, 14 days kept in `./backups`) complete the stack. The containers run locked and the web app and the worker use a limited database account (see "Security and personal data"); `docs/securite.md` has the server's settings and the incident procedures.
 
 How the code maps onto it:
 - The standalone output only ships what the web app imports, so the Node entry points in `src/entrypoints/*.ts` are bundled by `esbuild.config.mjs` into self-contained `dist/*.js` files, which the Dockerfile copies next to `server.js` in `/app`. There are three (`migrate.js`, `worker.js`, `import-catalog.js`); a new one needs a line in both files.
@@ -108,7 +108,7 @@ The rest of the project's rules live in `.claude/rules/`, one file per topic, mo
 | Social and market | `.claude/rules/social-market.md` | friends, notifications and push, trades, auctions, `/activity`, the worker, the schema |
 | Map | `.claude/rules/map.md` | the map's pages and components, `src/lib/map/`, `map/`, on-site visits |
 | Payments (Stripe) | `.claude/rules/payments.md` | the shop, Stripe, purchases (lot 4, on hold) |
-| Security and personal data | `.claude/rules/security.md` | auth, sessions, accounts, the back-office, players, the API, the legal pages, the GDPR register |
+| Security and personal data | `.claude/rules/security.md` | auth, sessions, accounts, the back-office, players, the API, the legal pages, the GDPR register, the Compose stack, the backups, the GitHub workflows |
 | UI | `.claude/rules/ui.md` | every page and stylesheet, `src/components/`, `src/styles/`, `design/` |
 | Android app | `.claude/rules/android.md` | `android/`, Capacitor, the native helpers, icons, the web manifest, `assetlinks.json` |
 

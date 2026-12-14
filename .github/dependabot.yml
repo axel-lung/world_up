@@ -31,7 +31,7 @@ updates:
       interval: weekly
 
   - package-ecosystem: docker
-    directory: /
+    directories: [/, /backup]
     schedule:
       interval: weekly
     ignore:

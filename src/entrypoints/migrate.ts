@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 import { PgBoss } from 'pg-boss';
+import { appRoleFrom, grantAppRole } from '@/db/app-role';
 import { requireEnv } from '@/lib/env';
 import { createQueues } from '@/lib/queues';
 
@@ -28,6 +29,23 @@ async function main() {
     console.log('Job queues ready');
   } finally {
     await boss.stop({ graceful: false });
+  }
+
+  // The web app's and the worker's own account, once the server has one
+  if (process.env.APP_DATABASE_URL) {
+    const role = appRoleFrom(process.env.APP_DATABASE_URL);
+    const grants = new Pool({ connectionString, max: 1 });
+    try {
+      const client = await grants.connect();
+      try {
+        await grantAppRole(client, role);
+      } finally {
+        client.release();
+      }
+      console.log('Rights of the app account granted');
+    } finally {
+      await grants.end();
+    }
   }
 }
 

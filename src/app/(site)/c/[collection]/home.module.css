@@ -1,6 +1,6 @@
 /* The game's home on a phone (page.tsx, Accueil - Refonte World Up.dc.html):
    the logo, the pseudo, the streak and the bell, then the reserve under its
-   arch, the figures, the menu and what waits for the player. */
+   arch, the coins, the menu and what waits for the player. */
 .head h1 {
   font-size: 22px;
 }
@@ -40,14 +40,45 @@
   right: -5px;
 }
 
-.tiles {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* The player's coins, on one line of stone: leads to the profile */
+.coins {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 2px solid var(--color-line);
+  border-radius: 18px;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  text-decoration: none;
 }
 
-.tiles a {
-  height: 100%;
+.coins:hover {
+  color: var(--color-text-muted);
+}
+
+.coins:active {
+  background: var(--color-surface-2);
+}
+
+.coins > svg:first-child {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--color-link);
+}
+
+.coins > svg:last-child {
+  margin-left: auto;
+}
+
+.coinsValue {
+  font-family: var(--font-figure);
+  font-size: 20px;
+  line-height: 1.1;
+  color: var(--color-heading);
+  font-variant-numeric: tabular-nums;
 }
 
 /* The menu ("Explorer", Accueil - Refonte World Up.dc.html): three families

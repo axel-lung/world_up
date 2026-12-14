@@ -113,6 +113,8 @@ test('a forgotten password is reset through the e-mailed link', async ({ page })
   await page.getByLabel('Nouveau mot de passe').fill(newPassword);
   await page.getByRole('button', { name: 'Enregistrer le mot de passe' }).click();
   await expect(page.getByText('Votre mot de passe est modifié')).toBeVisible();
+  // Its owner is told, whoever asked for the link
+  await expect.poll(() => countEmails(page.request, player.email, 'Votre mot de passe World Up a changé'), { timeout: 15_000 }).toBe(1);
 
   // The link works once.
   await page.goto(link);
@@ -120,6 +122,32 @@ test('a forgotten password is reset through the e-mailed link', async ({ page })
 
   await logIn(page, player.email, newPassword);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Bonjour ${player.pseudo}`);
+});
+
+test('the login page never leads away from the site', async ({ page, baseURL }) => {
+  // Browsers drop a tab and read a backslash as a slash: these are //example.org
+  const addresses = ['//example.org', '/%09/example.org', '/%5Cexample.org', 'https://example.org'];
+  const elsewhere: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).hostname === 'example.org') elsewhere.push(request.url());
+  });
+  const player = newPlayer();
+  await signUpAndVerify(page, player);
+
+  // Signed in already: redirected at once
+  for (const next of addresses) {
+    await page.goto(`/login?next=${next}`);
+    expect(new URL(page.url()).origin, next).toBe(new URL(baseURL!).origin);
+  }
+
+  // Or once the form is sent
+  await page.context().clearCookies();
+  await page.goto(`/login?next=${addresses[1]}`);
+  await page.getByLabel('Adresse e-mail').fill(player.email);
+  await page.getByLabel('Mot de passe', { exact: true }).fill(player.password);
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Bonjour ${player.pseudo}`);
+  expect(elsewhere).toEqual([]);
 });
 
 test('login attempts are rate limited', async ({ page }) => {
@@ -131,5 +159,5 @@ test('login attempts are rate limited', async ({ page }) => {
     await expect(page.getByText('Adresse e-mail ou mot de passe incorrect.')).toBeVisible();
   }
   await logIn(page, player.email, 'wrong-password-123');
-  await expect(page.getByText('Trop de tentatives. Patientez quelques minutes avant de réessayer.')).toBeVisible();
+  await expect(page.getByText('Trop de tentatives. Réessayez un peu plus tard, dans une heure au maximum.')).toBeVisible();
 });

@@ -54,8 +54,8 @@ export async function copyImages(catalog: Catalog, sourceDir: string, targetDir:
   return copied;
 }
 
-const excluded = (column: AnyPgColumn) => sql.raw(`excluded."${column.name}"`);
-const current = (column: AnyPgColumn) => sql.raw(`"cards"."${column.name}"`);
+const excluded = (column: AnyPgColumn) => sql`excluded.${sql.identifier(column.name)}`;
+const current = (column: AnyPgColumn) => sql`"cards".${sql.identifier(column.name)}`;
 // A new photo replaces the old one unless the back-office chose it; an export
 // without a usable photo keeps the one the card has.
 const photoValue = (column: AnyPgColumn): SQL =>

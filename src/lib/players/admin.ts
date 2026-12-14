@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, ilike, isNotNull, ne, or, type SQL, sql } from 'drizzle-orm';
 import { type Database, db, type Transaction } from '@/db';
 import { auditLog, sessions, users } from '@/db/schema';
-import { isAdminEmail } from '@/lib/admin';
+import { isAdminEmail } from '@/lib/admin-email';
 import { cancelAuctionsOf } from '@/lib/game/auctions';
 import { openTrade } from '@/lib/game/holds';
 import { cancelTradesOf } from '@/lib/game/trades';

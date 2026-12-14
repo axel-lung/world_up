@@ -27,6 +27,19 @@ describe('renderEmail', () => {
     );
   });
 
+  it("lists an alert's details after its figure, escaped", () => {
+    const email = renderEmail({
+      template: 'serverErrors',
+      to: 'admin@example.test',
+      url: 'https://jeu.example/admin',
+      count: 3,
+      lines: ['2 × render /c/[collection]', '1 × <job>'],
+    });
+    expect(email.text).toContain('3 erreurs sont survenues');
+    expect(email.text).toContain('2 × render /c/[collection]\n1 × <job>');
+    expect(email.html).toContain('1 × &#60;job&#62;');
+  });
+
   it('never prints the recipient address', () => {
     const email = renderEmail({ template: 'verifyEmail', to: 'joueur@example.test', url: 'https://jeu.example/' });
     expect(`${email.subject}${email.text}${email.html}`).not.toContain('joueur@example.test');

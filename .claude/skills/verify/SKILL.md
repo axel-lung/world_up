@@ -48,6 +48,8 @@ node .claude/scripts/wu.mjs e2e --workers=1 e2e/map.spec.ts    # rerun failures 
 | packs, opening, resale, refill timer, streak, odds and rules pages | `game.spec.ts` |
 | sounds switch, openings history, announcement banner | `features.spec.ts` |
 | legal pages, terms acceptance | `legal.spec.ts` |
+| security headers, Content-Security-Policy | `security-headers.spec.ts` |
+| SQL injection, on addresses and account endpoints | `sql-injection.spec.ts` |
 | map, monuments, on-site visits | `map.spec.ts` |
 | auctions | `market.spec.ts` |
 | phone layout, tab bar | `mobile.spec.ts` |

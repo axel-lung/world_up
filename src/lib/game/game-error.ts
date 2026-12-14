@@ -37,7 +37,8 @@ export type GameErrorCode =
   | 'geoOver'
   | 'geoRound'
   | 'geoNotStarted'
-  | 'practiceExpired';
+  | 'practiceExpired'
+  | 'practiceTooFast';
 
 export class GameError extends Error {
   constructor(readonly code: GameErrorCode) {

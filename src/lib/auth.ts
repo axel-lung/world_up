@@ -2,7 +2,7 @@ import { and, eq, ne, sql } from 'drizzle-orm';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { defineRequestState } from '@better-auth/core/context';
-import { addOAuthServerContext, APIError, createAuthMiddleware, getOAuthState, getSessionFromCtx } from 'better-auth/api';
+import { addOAuthServerContext, APIError, createAuthMiddleware, getOAuthState, getSessionFromCtx, isAPIError } from 'better-auth/api';
 import { nextCookies } from 'better-auth/next-js';
 import { twoFactor } from 'better-auth/plugins';
 import { db } from '@/db';
@@ -17,7 +17,12 @@ import {
   TERMS_VERSION,
 } from './account-rules';
 import { markActive } from './account-retention';
+import { alertAdmin, watchSignInFailure } from './admin-alerts';
+import { isAdminEmail } from './admin-email';
+import { endpointRefusal, needsSecondFactor } from './auth-access';
 import { ACCOUNT_ERRORS, type AccountErrorCode } from './auth-errors';
+import { allowAccountEmail, allowSignIn, allowSignUp, clearSignIns } from './auth-limits';
+import type { EmailJob } from './email';
 import { requireEnv } from './env';
 import { cancelOrphanAuctions } from './game/auctions';
 import { cancelOrphanTrades } from './game/trades';
@@ -27,6 +32,32 @@ import { googleCredentials } from './sign-in-methods';
 
 const reject = (code: AccountErrorCode) =>
   APIError.from('BAD_REQUEST', { code, message: ACCOUNT_ERRORS[code] });
+
+// The same answer as Better Auth's limits per IP, for the limits per address
+const tooManyRequests = () =>
+  APIError.from('TOO_MANY_REQUESTS', { code: 'TOO_MANY_REQUESTS', message: 'Too many requests. Please try again later.' });
+
+// In development, the end-to-end tests would meet the limits
+const limitsApply = () => process.env.NODE_ENV === 'production';
+
+// Past the limit the e-mail is dropped without a word: the answer stays the
+// same, and the address has had several of the same kind within the hour.
+async function sendAccountEmail(job: EmailJob): Promise<void> {
+  if (limitsApply() && !allowAccountEmail(job)) return;
+  await enqueueEmail(job);
+}
+
+/** Tells the owner, who may not be the one who changed it. */
+const passwordChanged = (email: string) =>
+  sendAccountEmail({ template: 'passwordChanged', to: email, url: `${requireEnv('APP_URL')}/forgot-password` });
+
+// Nobody learns which endpoints Better Auth has and this site doesn't
+const REFUSALS = {
+  absent: () => new APIError('NOT_FOUND'),
+  signedOut: () => new APIError('UNAUTHORIZED'),
+  secondFactor: () =>
+    APIError.from('FORBIDDEN', { code: 'SECOND_FACTOR_REQUIRED', message: ACCOUNT_ERRORS.SECOND_FACTOR_REQUIRED }),
+};
 
 async function isPseudoTaken(pseudo: string, exceptUserId?: string): Promise<boolean> {
   const [row] = await db
@@ -82,9 +113,39 @@ async function pendingGoogleSignup(): Promise<CheckedSignup | null> {
 // same whether the e-mail already has an account or not, so they reveal nothing
 // about existing accounts (a duplicate signup gets the generic success).
 const checkAccountInput = createAuthMiddleware(async (ctx) => {
+  // First of all: what isn't listed doesn't exist, and a session opened without
+  // the account's second factor can't touch what protects it (auth-access.ts)
+  const current = needsSecondFactor(ctx.path) ? await getSessionFromCtx(ctx) : null;
+  const refusal = endpointRefusal(
+    ctx.path,
+    current && {
+      admin: isAdminEmail(current.user.email),
+      twoFactorEnabled: current.user.twoFactorEnabled === true,
+      twoFactorVerified: current.session.twoFactorVerified === true,
+    },
+  );
+  if (refusal) throw REFUSALS[refusal]();
+
+  // No "trust this device", even asked for by hand
+  if (ctx.path.startsWith('/two-factor/verify')) {
+    return { context: { ...ctx, body: { ...(ctx.body as Record<string, unknown>), trustDevice: false } } };
+  }
+
+  const limited = ctx.context.rateLimit.enabled;
+
+  if (ctx.path === '/sign-in/email' && limited) {
+    const email = String((ctx.body as Record<string, unknown>).email);
+    if (!allowSignIn(email)) {
+      await watchSignInFailure({ admin: isAdminEmail(email) });
+      throw tooManyRequests();
+    }
+  }
+
   if (ctx.path === '/sign-up/email') {
     const body = ctx.body as Record<string, unknown>;
     const { name } = await checkSignup(body);
+    // After the checks: a taken pseudo doesn't use up the address's signups
+    if (limited && !allowSignUp(String(body.email))) throw tooManyRequests();
     return { context: { ...ctx, body: { ...body, name } } };
   }
 
@@ -99,14 +160,52 @@ const checkAccountInput = createAuthMiddleware(async (ctx) => {
     return { context: { ...ctx, body: { ...body, additionalData: undefined } } };
   }
 
+  // A new password closes the other sessions, whoever opened them
+  if (ctx.path === '/change-password') {
+    return { context: { ...ctx, body: { ...(ctx.body as Record<string, unknown>), revokeOtherSessions: true } } };
+  }
+
   if (ctx.path === '/update-user') {
     const body = ctx.body as Record<string, unknown>;
     if ('birthDate' in body) throw reject('BIRTH_DATE_LOCKED');
+    // The pseudo alone: Better Auth would also store an `image` of any length.
+    // Refused rather than dropped, since it merges what a hook returns into the body.
+    if (Object.keys(body).some((field) => field !== 'name')) throw new APIError('BAD_REQUEST');
     if ('name' in body) {
       const session = await getSessionFromCtx(ctx);
       const name = await checkPseudo(body.name, session?.user.id);
       return { context: { ...ctx, body: { ...body, name } } };
     }
+  }
+});
+
+// Refusals of a code by someone who already gave the password. Without it, the
+// answer is INVALID_TWO_FACTOR_COOKIE, which any visitor can obtain.
+const REFUSED_CODES = new Set([
+  'INVALID_CODE',
+  'INVALID_BACKUP_CODE',
+  'TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE',
+  'ACCOUNT_TEMPORARILY_LOCKED',
+]);
+
+// Once the endpoint has answered: the sign-in counts, and who must hear of it.
+const afterEndpoint = createAuthMiddleware(async (ctx) => {
+  const { returned, newSession } = ctx.context;
+  const refused = isAPIError(returned) && (returned.statusCode === 401 || returned.statusCode === 429);
+
+  if (ctx.path === '/sign-in/email') {
+    // A successful sign-in starts the address's count again
+    if (newSession) clearSignIns(newSession.user.email);
+    if (refused) await watchSignInFailure({ admin: isAdminEmail(String((ctx.body as Record<string, unknown>).email)) });
+  }
+
+  if (ctx.path === '/change-password' && newSession && !isAPIError(returned)) await passwordChanged(newSession.user.email);
+
+  // Only the back-office account sets up a second factor (auth-access.ts)
+  if (ctx.path.startsWith('/two-factor/verify')) {
+    if (isAPIError(returned) && REFUSED_CODES.has(String(returned.body?.code))) await watchSignInFailure({ admin: true });
+    // With a session already open, this code was the first: the app is set up
+    if (newSession && isAdminEmail(newSession.user.email)) await alertAdmin(ctx.context.session ? 'adminTwoFactor' : 'adminSignIn');
   }
 });
 
@@ -144,10 +243,15 @@ function createAuth() {
       password: { hash: hashPassword, verify: verifyPassword },
       resetPasswordTokenExpiresIn: 60 * 60,
       revokeSessionsOnPasswordReset: true,
-      sendResetPassword: ({ user, url }) => enqueueEmail({ template: 'resetPassword', to: user.email, url }),
+      sendResetPassword: ({ user, url }) => sendAccountEmail({ template: 'resetPassword', to: user.email, url }),
+      // The way out for a player whose address met the sign-in limit
+      onPasswordReset: async ({ user }) => {
+        clearSignIns(user.email);
+        await passwordChanged(user.email);
+      },
       // A signup with a known address: tell its owner instead of the visitor.
       onExistingUserSignUp: ({ user }) =>
-        enqueueEmail({ template: 'existingAccount', to: user.email, url: `${appUrl}/login` }),
+        sendAccountEmail({ template: 'existingAccount', to: user.email, url: `${appUrl}/login` }),
     },
     emailVerification: {
       sendOnSignUp: true,
@@ -155,7 +259,7 @@ function createAuth() {
       sendOnSignIn: true,
       autoSignInAfterVerification: true,
       expiresIn: 24 * 60 * 60,
-      sendVerificationEmail: ({ user, url }) => enqueueEmail({ template: 'verifyEmail', to: user.email, url }),
+      sendVerificationEmail: ({ user, url }) => sendAccountEmail({ template: 'verifyEmail', to: user.email, url }),
     },
     // Signing in with Google an address that already has a confirmed account
     // links Google to it (Better Auth's default account linking).
@@ -206,22 +310,23 @@ function createAuth() {
       },
     },
 
-    // On in production only (Better Auth's default), in memory: one web process.
-    // The client IP comes from X-Forwarded-For, which Traefik sets.
+    // Per client IP and path, in memory: one web process. The IP comes from
+    // X-Forwarded-For, which Traefik sets. The limits per e-mail address are in
+    // auth-limits.ts.
     rateLimit: {
+      enabled: limitsApply(),
       customRules: {
         '/sign-in/email': { window: 15 * 60, max: 10 },
         '/sign-in/social': { window: 15 * 60, max: 10 },
         '/sign-up/email': { window: 60 * 60, max: 5 },
         '/request-password-reset': { window: 60 * 60, max: 5 },
-        '/send-verification-email': { window: 60 * 60, max: 5 },
         '/change-password': { window: 15 * 60, max: 10 },
         '/delete-user': { window: 15 * 60, max: 10 },
         '/two-factor/*': { window: 15 * 60, max: 10 },
       },
     },
 
-    hooks: { before: checkAccountInput },
+    hooks: { before: checkAccountInput, after: afterEndpoint },
     databaseHooks: {
       user: {
         create: {

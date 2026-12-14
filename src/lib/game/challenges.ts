@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, type SQL, sql } from 'drizzle-orm';
 import { type Database, db, type Transaction } from '@/db';
 import { challengeClaims, challenges, packState, weeklyChallenges } from '@/db/schema';
 import { RARITIES, type Rarity } from '@/lib/rarity';
@@ -113,9 +113,9 @@ export interface WeekProgress {
 export async function weekProgress(executor: Executor, userId: string, collectionId: number, week: string): Promise<WeekProgress> {
   const from = sql`(${week}::date::timestamp AT TIME ZONE 'Europe/Paris')`;
   const to = sql`((${week}::date + 7)::timestamp AT TIME ZONE 'Europe/Paris')`;
-  const during = (column: string) => sql`${sql.raw(column)} >= ${from} AND ${sql.raw(column)} < ${to}`;
-  const openings = sql`po.user_id = ${userId} AND po.collection_id = ${collectionId} AND ${during('po.created_at')}`;
-  const ownFusions = sql`f.user_id = ${userId} AND f.collection_id = ${collectionId} AND ${during('f.created_at')}`;
+  const during = (column: SQL) => sql`${column} >= ${from} AND ${column} < ${to}`;
+  const openings = sql`po.user_id = ${userId} AND po.collection_id = ${collectionId} AND ${during(sql`po.created_at`)}`;
+  const ownFusions = sql`f.user_id = ${userId} AND f.collection_id = ${collectionId} AND ${during(sql`f.created_at`)}`;
   const result = await executor.execute<Record<string, number>>(sql`
     SELECT
       (SELECT count(*) FROM pack_openings AS po WHERE ${openings})::int AS packs_opened,
@@ -123,13 +123,13 @@ export async function weekProgress(executor: Executor, userId: string, collectio
       ((SELECT count(*) FROM pack_cards AS pc JOIN pack_openings AS po ON po.id = pc.opening_id WHERE ${openings} AND pc.is_new)
         + (SELECT count(*) FROM fusions AS f WHERE ${ownFusions} AND f.is_new))::int AS new_cards,
       (SELECT coalesce(sum((l.details->>'copies')::int), 0) FROM coin_ledger AS l
-        WHERE l.user_id = ${userId} AND l.collection_id = ${collectionId} AND l.reason = 'resale' AND ${during('l.created_at')})::int AS duplicates_resold,
+        WHERE l.user_id = ${userId} AND l.collection_id = ${collectionId} AND l.reason = 'resale' AND ${during(sql`l.created_at`)})::int AS duplicates_resold,
       (SELECT count(*) FROM fusions AS f WHERE ${ownFusions})::int AS fusions,
       (SELECT count(*) FROM trades AS t
         WHERE t.collection_id = ${collectionId} AND t.status = 'accepted'
-          AND (t.proposer_id = ${userId} OR t.recipient_id = ${userId}) AND ${during('t.responded_at')})::int AS trades_completed,
+          AND (t.proposer_id = ${userId} OR t.recipient_id = ${userId}) AND ${during(sql`t.responded_at`)})::int AS trades_completed,
       (SELECT count(*) FROM card_visits AS v
-        WHERE v.user_id = ${userId} AND v.collection_id = ${collectionId} AND ${during('v.visited_at')})::int AS visits`);
+        WHERE v.user_id = ${userId} AND v.collection_id = ${collectionId} AND ${during(sql`v.visited_at`)})::int AS visits`);
   const byRarity = await executor.execute<{ rarity: Rarity; drawn: number }>(sql`
     SELECT c.rarity, count(*)::int AS drawn
     FROM pack_cards AS pc

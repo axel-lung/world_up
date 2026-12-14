@@ -12,6 +12,7 @@ import { gamePath } from '@/lib/game/paths';
 import { getActiveCollection } from '@/lib/game/rules';
 import type { StreakView } from '@/lib/game/streak';
 import { getStreak } from '@/lib/game/streaks';
+import { reportServerError } from '@/lib/server-errors';
 import { requireSession } from '@/lib/session';
 
 /** PackReserve's props, as plain values the browser can receive. */
@@ -73,6 +74,7 @@ export async function openPackAction(input: { collection: string; key: string })
   } catch (error) {
     if (!(error instanceof GameError)) {
       console.error('Pack opening failed:', error instanceof Error ? error.message : error);
+      reportServerError('action pack opening');
       return { ok: false, error: 'server', reserve: null };
     }
     return { ok: false, error: error.code, reserve: await reserveView(user.id, collection.id) };

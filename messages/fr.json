@@ -101,7 +101,7 @@
   },
   "AuthErrors": {
     "generic": "Une erreur est survenue. Réessayez dans un instant.",
-    "TOO_MANY_REQUESTS": "Trop de tentatives. Patientez quelques minutes avant de réessayer.",
+    "TOO_MANY_REQUESTS": "Trop de tentatives. Réessayez un peu plus tard, dans une heure au maximum.",
     "INVALID_PSEUDO": "Le pseudo doit compter 3 à 20 caractères : lettres, chiffres, point, tiret ou tiret bas.",
     "PSEUDO_TAKEN": "Ce pseudo est déjà pris.",
     "INVALID_BIRTH_DATE": "Indiquez une date de naissance valide.",
@@ -109,6 +109,7 @@
     "TERMS_NOT_ACCEPTED": "Acceptez les conditions générales d'utilisation pour créer un compte.",
     "BIRTH_DATE_LOCKED": "La date de naissance ne peut pas être modifiée.",
     "ACCOUNT_BANNED": "Ce compte est suspendu. Le motif vous a été envoyé par e-mail ; pour contester la décision, écrivez à l'adresse indiquée dans les conditions d'utilisation.",
+    "SECOND_FACTOR_REQUIRED": "Cette session a été ouverte sans code de vérification. Déconnectez-vous, puis reconnectez-vous avec votre mot de passe et un code.",
     "INVALID_EMAIL": "Indiquez une adresse e-mail valide.",
     "INVALID_EMAIL_OR_PASSWORD": "Adresse e-mail ou mot de passe incorrect.",
     "INVALID_PASSWORD": "Mot de passe incorrect.",
@@ -203,6 +204,12 @@
       "action": "Choisir un nouveau mot de passe",
       "note": "Ce lien est valable 1 heure. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe ne change pas."
     },
+    "passwordChanged": {
+      "subject": "Votre mot de passe World Up a changé",
+      "intro": "Le mot de passe de votre compte World Up vient d'être changé, et vos autres appareils ont été déconnectés.",
+      "action": "Choisir un nouveau mot de passe",
+      "note": "Si c'était vous, vous n'avez rien à faire. Sinon, choisissez tout de suite un nouveau mot de passe, puis changez celui de votre boîte mail : quelqu'un y a peut-être accès."
+    },
     "existingAccount": {
       "subject": "Votre adresse a servi à une inscription",
       "intro": "Quelqu'un a tenté de créer un compte World Up avec votre adresse e-mail, qui en a déjà un.",
@@ -226,6 +233,42 @@
       "intro": "La suspension de votre compte World Up est levée : vous pouvez de nouveau vous connecter et retrouver votre collection.",
       "action": "Me connecter",
       "note": "Les échanges et les enchères annulés au moment de la suspension ne sont pas rétablis."
+    },
+    "adminSignIn": {
+      "subject": "World Up : connexion au back-office",
+      "intro": "Une session du back-office vient de s'ouvrir, avec le mot de passe et un code.",
+      "action": "Ouvrir le back-office",
+      "note": "Si ce n'était pas vous, suivez tout de suite « Compte administrateur compromis » dans docs/securite.md."
+    },
+    "adminTwoFactor": {
+      "subject": "World Up : double authentification activée",
+      "intro": "La double authentification du compte administrateur vient d'être activée, sur une application d'authentification.",
+      "action": "Ouvrir le back-office",
+      "note": "Si ce n'était pas vous, suivez tout de suite « Compte administrateur compromis » dans docs/securite.md."
+    },
+    "adminSignInFailures": {
+      "subject": "World Up : échecs de connexion au compte administrateur",
+      "intro": "{count} mots de passe ou codes ont été refusés en moins d'une heure sur le compte administrateur.",
+      "action": "Ouvrir le back-office",
+      "note": "Si ce n'était pas vous, changez le mot de passe du compte : la personne qui essaie des codes connaît déjà le mot de passe."
+    },
+    "signInFailures": {
+      "subject": "World Up : beaucoup d'échecs de connexion",
+      "intro": "{count} connexions ont échoué en moins d'une heure, tous comptes confondus.",
+      "action": "Ouvrir le back-office",
+      "note": "Quelqu'un essaie peut-être des mots de passe volés sur d'autres sites. Les limites par adresse IP et par adresse e-mail s'appliquent déjà ; docs/securite.md dit quoi faire si cela continue."
+    },
+    "serverErrors": {
+      "subject": "World Up : erreurs sur le serveur",
+      "intro": "{count, plural, one {Une erreur est survenue} other {# erreurs sont survenues}} sur le serveur depuis la dernière alerte :",
+      "action": "Ouvrir le back-office",
+      "note": "Le détail est dans les journaux : docker compose logs worldup-web worldup-worker."
+    },
+    "backupMissing": {
+      "subject": "World Up : la sauvegarde n'a pas eu lieu",
+      "intro": "La dernière sauvegarde réussie de la base de données a plus de 26 heures.",
+      "action": "Ouvrir le back-office",
+      "note": "La raison est dans les journaux : docker compose logs worldup-backup. Les sauvegardes de plus de 14 jours sont effacées : sans nouvelle copie, il n'en restera plus aucune."
     }
   },
   "Rarity": {
@@ -432,7 +475,7 @@
       "code": "Code affiché par l'application",
       "confirm": "Confirmer et ouvrir le back-office",
       "reauthTitle": "Reconnexion nécessaire",
-      "reauth": "Cette session a été ouverte sans code de vérification. Reconnectez-vous : l'application vous demandera votre code.",
+      "reauth": "Cette session a été ouverte sans code de vérification, ou il y a plus de 12 heures. Reconnectez-vous avec votre mot de passe : l'application vous donnera le code demandé.",
       "signOut": "Se reconnecter"
     },
     "dashboard": {
@@ -1034,11 +1077,11 @@
     },
     "collected": {
       "title": "Les données collectées",
-      "body": "<ul><li>À l'inscription : votre adresse e-mail, votre pseudo, votre date de naissance, votre mot de passe (enregistré sous une forme hachée, jamais en clair), et la version des conditions d'utilisation que vous avez acceptée, avec sa date.</li><li>Si vous vous connectez avec Google : l'adresse e-mail de votre compte Google et l'identifiant que Google lui donne. Sur le site, nous ne demandons à Google ni votre nom ni votre photo ; dans l'application Android, Google les joint d'office à sa réponse, et nous ne les gardons pas. Nous ne gardons aucun des jetons de Google.</li><li>En jouant : vos paquets, vos cartes, vos pièces, vos succès, votre série de jours, votre liste de souhaits, vos fusions de doublons, les défis de la semaine que vous avez réclamés, vos réponses aux jeux du jour et l'heure où chaque épreuve commence, pour son chrono (pour « Où est-ce ? », le point que vous placez sur la carte, jamais votre position) et les dates de vos ouvertures de paquets.</li><li>Si vous débloquez une carte sur place : la carte, avec la date et l’heure de la visite. Jamais votre position.</li><li>Si vous ajoutez des amis : la liste de vos amis et des demandes envoyées ou reçues.</li><li>Si vous échangez des cartes : vos offres d'échange, les cartes proposées et les réponses.</li><li>Si vous utilisez le marché : vos ventes, vos mises et leurs montants.</li><li>Les notifications du jeu (une demande d'ami, par exemple), gardées 90 jours.</li><li>Si vous activez les notifications sur un appareil : l'adresse que le service de notifications de votre navigateur donne à cet appareil, et les clés qui chiffrent nos messages ; dans l'application Android, l'identifiant que Firebase Cloud Messaging, le service de notifications de Google, donne à votre téléphone. Ni votre adresse IP, ni votre navigateur.</li><li>Si vous signalez un problème sur une carte : votre message.</li><li>Si vous vous inscrivez à la bêta fermée de l'application Android : l'adresse e-mail de votre compte Google, sans lien avec votre compte World Up.</li><li>Si votre compte est suspendu : la date et le motif de la suspension.</li><li>Pour la sécurité de votre compte : vos sessions de connexion et la date de votre dernière visite.</li></ul><p>Sur la carte des monuments, « Autour de moi » demande votre position à votre appareil : elle sert, dans votre navigateur seulement, à centrer la carte et à mesurer les distances, et ne nous est pas transmise. « Je suis ici » nous l'envoie une seule fois, quand vous le touchez : le serveur vérifie que vous êtes devant le monument, puis l'oublie. Elle n'est ni enregistrée ni écrite dans nos journaux ; seule la visite l'est. « Itinéraire » ouvre l'application de cartes de votre appareil, qui reçoit la position du monument, pas la vôtre.</p><p>Votre adresse IP sert seulement, en mémoire, à limiter les tentatives de connexion : elle n'est pas enregistrée avec votre compte. Nous ne collectons ni votre nom, ni votre adresse postale, et aucun suivi publicitaire.</p>"
+      "body": "<ul><li>À l'inscription : votre adresse e-mail, votre pseudo, votre date de naissance, votre mot de passe (enregistré sous une forme hachée, jamais en clair), et la version des conditions d'utilisation que vous avez acceptée, avec sa date.</li><li>Si vous vous connectez avec Google : l'adresse e-mail de votre compte Google et l'identifiant que Google lui donne. Sur le site, nous ne demandons à Google ni votre nom ni votre photo ; dans l'application Android, Google les joint d'office à sa réponse, et nous ne les gardons pas. Nous ne gardons aucun des jetons de Google.</li><li>En jouant : vos paquets, vos cartes, vos pièces, vos succès, votre série de jours, votre liste de souhaits, vos fusions de doublons, les défis de la semaine que vous avez réclamés, vos réponses aux jeux du jour et l'heure où chaque épreuve commence, pour son chrono (pour « Où est-ce ? », le point que vous placez sur la carte, jamais votre position) et les dates de vos ouvertures de paquets.</li><li>Si vous débloquez une carte sur place : la carte, avec la date et l’heure de la visite. Jamais votre position.</li><li>Si vous ajoutez des amis : la liste de vos amis et des demandes envoyées ou reçues.</li><li>Si vous échangez des cartes : vos offres d'échange, les cartes proposées et les réponses.</li><li>Si vous utilisez le marché : vos ventes, vos mises et leurs montants.</li><li>Les notifications du jeu (une demande d'ami, par exemple), gardées 90 jours.</li><li>Si vous activez les notifications sur un appareil : l'adresse que le service de notifications de votre navigateur donne à cet appareil, et les clés qui chiffrent nos messages ; dans l'application Android, l'identifiant que Firebase Cloud Messaging, le service de notifications de Google, donne à votre téléphone. Ni votre adresse IP, ni votre navigateur.</li><li>Si vous signalez un problème sur une carte : votre message.</li><li>Si vous vous inscrivez à la bêta fermée de l'application Android : l'adresse e-mail de votre compte Google, sans lien avec votre compte World Up.</li><li>Si votre compte est suspendu : la date et le motif de la suspension.</li><li>Pour la sécurité de votre compte : vos sessions de connexion et la date de votre dernière visite.</li></ul><p>Sur la carte des monuments, « Autour de moi » demande votre position à votre appareil : elle sert, dans votre navigateur seulement, à centrer la carte et à mesurer les distances, et ne nous est pas transmise. « Je suis ici » nous l'envoie une seule fois, quand vous le touchez : le serveur vérifie que vous êtes devant le monument, puis l'oublie. Elle n'est ni enregistrée ni écrite dans nos journaux ; seule la visite l'est. « Itinéraire » ouvre l'application de cartes de votre appareil, qui reçoit la position du monument, pas la vôtre.</p><p>Votre adresse IP sert seulement, en mémoire, à limiter les tentatives de connexion et d'inscription : elle n'est pas enregistrée avec votre compte. L'adresse e-mail saisie sert aussi, en mémoire et pendant une journée au plus, à limiter ces tentatives et les e-mails envoyés. Nous ne collectons ni votre nom, ni votre adresse postale, et aucun suivi publicitaire.</p>"
     },
     "purposes": {
       "title": "Pourquoi, et sur quelle base",
-      "body": "<ul><li>Créer et gérer votre compte, faire fonctionner le jeu et le classement, vérifier votre âge : c'est l'exécution des conditions d'utilisation, notre contrat.</li><li>Vous envoyer les e-mails du compte (confirmation de l'adresse, mot de passe oublié, avertissement avant la suppression d'un compte inactif, suspension d'un compte) : exécution du contrat.</li><li>Vous permettre de vous connecter avec votre compte Google, si vous le choisissez : exécution du contrat.</li><li>Vous envoyer les notifications du jeu sur les appareils où vous les activez : exécution du contrat.</li><li>Vous inscrire comme testeur de la bêta fermée de l'application Android, si vous le demandez : votre consentement, que vous retirez en nous écrivant.</li><li>Garder la preuve de votre acceptation des conditions, traiter vos signalements : notre intérêt légitime.</li><li>Protéger le site et les joueurs (limites de tentatives, détection des comptes multiples par l'adresse e-mail, suspension des comptes qui enfreignent les conditions d'utilisation) : notre intérêt légitime.</li></ul><p>Nous n'envoyons ni lettre d'information ni publicité, et nous ne vendons ni ne louons vos données.</p>"
+      "body": "<ul><li>Créer et gérer votre compte, faire fonctionner le jeu et le classement, vérifier votre âge : c'est l'exécution des conditions d'utilisation, notre contrat.</li><li>Vous envoyer les e-mails du compte (confirmation de l'adresse, mot de passe oublié ou changé, avertissement avant la suppression d'un compte inactif, suspension d'un compte) : exécution du contrat.</li><li>Vous permettre de vous connecter avec votre compte Google, si vous le choisissez : exécution du contrat.</li><li>Vous envoyer les notifications du jeu sur les appareils où vous les activez : exécution du contrat.</li><li>Vous inscrire comme testeur de la bêta fermée de l'application Android, si vous le demandez : votre consentement, que vous retirez en nous écrivant.</li><li>Garder la preuve de votre acceptation des conditions, traiter vos signalements : notre intérêt légitime.</li><li>Protéger le site et les joueurs (limites de tentatives, détection des comptes multiples par l'adresse e-mail, suspension des comptes qui enfreignent les conditions d'utilisation) : notre intérêt légitime.</li></ul><p>Nous n'envoyons ni lettre d'information ni publicité, et nous ne vendons ni ne louons vos données.</p>"
     },
     "public": {
       "title": "Ce qui est public",
@@ -1062,7 +1105,7 @@
     },
     "security": {
       "title": "Sécurité",
-      "body": "<p>Connexions chiffrées (HTTPS), mots de passe hachés avec argon2id, nombre de tentatives de connexion limité, administration protégée par une double authentification.</p>"
+      "body": "<p>Connexions chiffrées (HTTPS), mots de passe hachés avec argon2id, nombre de tentatives de connexion et d'inscription limité, administration protégée par une double authentification.</p>"
     },
     "changes": {
       "title": "Modifications",
@@ -1094,7 +1137,7 @@
     "privacy": "Confidentialité",
     "packsTab": "Paquets",
     "trades": "Échanges",
-    "profile": "Profil"
+    "games": "Jeux"
   },
   "Announcement": {
     "label": "Annonce",
@@ -1173,6 +1216,7 @@
       "geoOver": "La partie de ce jour est terminée : une nouvelle vous attend.",
       "geoRound": "Cette photo a déjà été placée, ou ce n'est pas encore son tour.",
       "practiceExpired": "Cet entraînement a expiré : rechargez la page pour en commencer un autre.",
+      "practiceTooFast": "Vous enchaînez les entraînements très vite : attendez une minute avant le suivant.",
       "riddleNotStarted": "Commencez l'énigme avant de répondre.",
       "geoNotStarted": "Affichez la photo avant de placer votre point."
     },

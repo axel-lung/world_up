@@ -14,6 +14,7 @@ import { playerRiddles } from '@/lib/game/riddles';
 import { playerTrades } from '@/lib/game/trades';
 import { playerVisits } from '@/lib/game/visits';
 import { playerWishlist } from '@/lib/game/wishlist';
+import { allowHeavy, tooManyRequests } from '@/lib/heavy-requests';
 import { playerNotifications } from '@/lib/notifications/notifications';
 import { playerPushDevices } from '@/lib/notifications/push';
 import { playerSignInMethods } from '@/lib/sign-in-methods';
@@ -25,6 +26,7 @@ export async function GET(request: Request) {
   const session = await getAuth().api.getSession({ headers: request.headers });
   if (!session) return new Response(null, { status: 401 });
   const userId = session.user.id;
+  if (!allowHeavy('accountExport', userId)) return tooManyRequests();
 
   const [account] = await db
     .select({

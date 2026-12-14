@@ -8,6 +8,7 @@ export const ACCOUNT_ERRORS = {
   TERMS_NOT_ACCEPTED: 'The terms of use must be accepted',
   BIRTH_DATE_LOCKED: 'The birth date cannot be changed',
   ACCOUNT_BANNED: 'This account is suspended',
+  SECOND_FACTOR_REQUIRED: 'Sign in with the password and a code first',
 } as const;
 
 export type AccountErrorCode = keyof typeof ACCOUNT_ERRORS;

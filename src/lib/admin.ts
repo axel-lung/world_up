@@ -1,24 +1,23 @@
 import { notFound, redirect } from 'next/navigation';
+import { isAdminEmail } from './admin-email';
 import { getSession, type Session } from './session';
 
 // The back-office belongs to one account, the one whose e-mail is ADMIN_EMAIL,
-// and only to its sessions opened with a second factor.
-
-export function isAdminEmail(email: string): boolean {
-  const admin = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  return Boolean(admin) && email.trim().toLowerCase() === admin;
-}
+// and only to its sessions opened with a second factor, for a working day: a
+// player's session lasts a month, too long for a stolen cookie to open this.
+const ADMIN_SESSION_MS = 12 * 60 * 60 * 1000;
 
 /**
  * Where a session stands with the back-office: null for anyone but the admin;
  * "enroll" before the authenticator app is set up; "reauthenticate" for a
- * session opened without the code (before the app was set up, on another
- * device); "granted" otherwise.
+ * session opened without the code (with Google, or before the app was set up)
+ * or more than 12 hours ago; "granted" otherwise.
  */
-export function adminStatus(session: Session | null): 'granted' | 'enroll' | 'reauthenticate' | null {
+export function adminStatus(session: Session | null, now = new Date()): 'granted' | 'enroll' | 'reauthenticate' | null {
   if (!session || !isAdminEmail(session.user.email)) return null;
-  if (session.session.twoFactorVerified) return 'granted';
-  return session.user.twoFactorEnabled ? 'reauthenticate' : 'enroll';
+  if (!session.user.twoFactorEnabled) return 'enroll';
+  const recent = now.getTime() - new Date(session.session.createdAt).getTime() < ADMIN_SESSION_MS;
+  return session.session.twoFactorVerified && recent ? 'granted' : 'reauthenticate';
 }
 
 /**

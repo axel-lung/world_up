@@ -26,11 +26,11 @@ test('on a phone, a player moves around with the tab bar', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Vos paquets' }).getByRole('link', { name: 'Ouvrir un paquet' })).toBeVisible();
 
   // Then the menu to every part of the game ("Explorer"): three families of
-  // four tiles, and four pills. Tiles are links, or open their sheet or
+  // four tiles, and five pills. Tiles are links, or open their sheet or
   // screen in place (the achievements, the streak), which Back closes.
   const menu = page.getByRole('navigation', { name: 'Explorer' });
   await expect(menu.getByRole('heading', { level: 3 })).toHaveText(['Ma collection', 'Échanger', 'Jouer']);
-  await expect(menu.getByRole('listitem')).toHaveCount(16);
+  await expect(menu.getByRole('listitem')).toHaveCount(17);
   await expect(menu.getByRole('link', { name: 'Carte' })).toHaveAttribute('href', '/c/heritage/map');
   await expect(menu.getByRole('link', { name: 'Collection', exact: true })).toHaveAttribute('href', '/c/heritage/collection');
   await menu.getByRole('button', { name: /^Succès/ }).click();
@@ -106,8 +106,14 @@ test('on a phone, a player moves around with the tab bar', async ({ page }) => {
   await expect(tabs).toBeVisible();
   await expect(page).toHaveURL(/\/friends$/);
 
-  // The profile has the footer's links
-  await tabs.getByRole('link', { name: 'Profil' }).click();
+  // The mini-games have their tab
+  await tabs.getByRole('link', { name: 'Jeux' }).click();
+  await expect(page).toHaveURL(/\/c\/heritage\/games$/);
+  await expect(tabs.getByRole('link', { name: 'Jeux' })).toHaveAttribute('aria-current', 'page');
+
+  // The profile, reached from the home's menu, has the footer's links
+  await page.goto('/c/heritage');
+  await menu.getByRole('link', { name: 'Compte' }).click();
   await expect(page).toHaveURL(/\/account$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Profil');
   await page.getByText('Aide et informations').click();

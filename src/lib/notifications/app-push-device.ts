@@ -1,3 +1,4 @@
+import { safeReturnPath } from '@/lib/return-path';
 import type { PushState } from './push-device';
 import { deletePushDeviceAction, isPushDeviceAction, saveAppPushDeviceAction } from './push-actions';
 
@@ -108,7 +109,8 @@ export async function openTouchedNotifications(): Promise<() => void> {
   const handle = await PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => {
     const url: unknown = notification.data?.url;
     // A page of the site, never another address
-    if (typeof url === 'string' && url.startsWith('/') && !url.startsWith('//')) window.location.assign(url);
+    const path = typeof url === 'string' ? safeReturnPath(url, '') : '';
+    if (path) window.location.assign(path);
   });
   return () => void handle.remove();
 }

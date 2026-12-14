@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, inArray, isNotNull, isNull, sql } from 'driz
 import { z } from 'zod';
 import { type Database, db } from '@/db';
 import { auditLog, betaSignups } from '@/db/schema';
+import { createAttemptLimit } from './attempt-limit';
 
 // The Play Store's closed beta: a visitor leaves the address of the Google
 // account they use on the Play Store (/beta), the back-office copies the new
@@ -18,25 +19,11 @@ export async function signUpForBeta(database: Database, email: string): Promise<
   await database.insert(betaSignups).values({ email }).onConflictDoNothing({ target: betaSignups.email });
 }
 
-// Sign-ups per client address and window, in memory like Better Auth's limits
-// (one web process): enough for a household, not for filling the list.
-const WINDOW_MS = 60 * 60 * 1000;
-const MAX_PER_WINDOW = 5;
-const attempts = new Map<string, { count: number; resetAt: number }>();
+// Sign-ups per client address: enough for a household, not for filling the list.
+const attempts = createAttemptLimit({ max: 5, windowMs: 60 * 60 * 1000 });
 
 /** True when this client may sign up once more; counts the attempt. */
-export function allowBetaAttempt(client: string, now = Date.now()): boolean {
-  if (attempts.size > 10_000) {
-    for (const [key, entry] of attempts) if (entry.resetAt <= now) attempts.delete(key);
-  }
-  const entry = attempts.get(client);
-  if (!entry || entry.resetAt <= now) {
-    attempts.set(client, { count: 1, resetAt: now + WINDOW_MS });
-    return true;
-  }
-  entry.count += 1;
-  return entry.count <= MAX_PER_WINDOW;
-}
+export const allowBetaAttempt = (client: string, now?: number) => attempts.allow(client, now);
 
 export async function listBetaSignups({ invited }: { invited: boolean }) {
   return db

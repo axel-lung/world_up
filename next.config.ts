@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
+import { SECURITY_HEADERS } from './src/lib/security-headers';
 
 const withNextIntl = createNextIntlPlugin();
 
@@ -9,6 +10,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
     return [
+      // The pages' Content-Security-Policy is set by src/proxy.ts
+      { source: '/:path*', headers: SECURITY_HEADERS },
       {
         // The Web Push service worker (public/sw.js): browsers check it for an
         // update on every visit, and it loads nothing from elsewhere.

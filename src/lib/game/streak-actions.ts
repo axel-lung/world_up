@@ -3,6 +3,7 @@
 import { refresh } from 'next/cache';
 import { z } from 'zod';
 import { db } from '@/db';
+import { reportServerError } from '@/lib/server-errors';
 import { requireSession } from '@/lib/session';
 import { GameError, type GameErrorCode } from './game-error';
 import { gamePath } from './paths';
@@ -31,6 +32,7 @@ export async function repairStreakAction(input: { collection: string }): Promise
   } catch (error) {
     if (error instanceof GameError) return { ok: false, error: error.code };
     console.error('Streak repair failed:', error instanceof Error ? error.message : error);
+    reportServerError('action streak repair');
     return { ok: false, error: 'server' };
   }
   // The header's coins and reserve, and the home's flame

@@ -50,7 +50,6 @@ import {
 import { fusionOptions } from "@/lib/game/fusions";
 import { geoDayDone } from "@/lib/game/geo-games";
 import { riddleDone } from "@/lib/game/riddles";
-import { playerRank } from "@/lib/game/leaderboard";
 import { wishesOnSale } from "@/lib/game/market";
 import { getReserve } from "@/lib/game/packs";
 import { getStreak } from "@/lib/game/streaks";
@@ -93,7 +92,7 @@ type MenuFamily = "collection" | "trade" | "play";
  * furthest along and the achievements closest to hand, each with the full list
  * folded under "Voir tout". A phone gets it at a glance instead (Claude
  * Design's "Accueil - Refonte World Up.dc.html", the vitrail): the reserve
- * and its button under a stone arch, three figures, the menu to every part of
+ * and its button under a stone arch, the coins, the menu to every part of
  * the game ("Explorer"), then what waits for the player ("À faire").
  */
 export default async function GameHomePage({
@@ -121,7 +120,6 @@ export default async function GameHomePage({
     achievements,
     balance,
     duplicates,
-    rank,
     offer,
     offers,
     requests,
@@ -146,7 +144,6 @@ export default async function GameHomePage({
     listAchievements(user.id, collection.id),
     coinBalance(db, user.id),
     duplicatesValue(user.id, collection.id, now),
-    playerRank(collection.id, user.id),
     nextReceivedOffer(user.id, collection.id, now),
     receivedOffers(user.id, collection.id, now),
     receivedRequestCount(user.id),
@@ -341,35 +338,12 @@ export default async function GameHomePage({
         />
       </StoneArch>
 
-      <ul className={`${phone.tiles} ${home.tiles} phone-only`}>
-        <li>
-          <Link href={paths.collection} className={phone.tile}>
-            <Layers aria-hidden />
-            <span className={phone.tileValue}>{number(counts.owned)}</span>
-            <span className={phone.tileLabel}>
-              {t("stats.cards", { count: counts.owned })}
-            </span>
-          </Link>
-        </li>
-        <li>
-          <Link href="/account" className={phone.tile}>
-            <Coins aria-hidden />
-            <span className={phone.tileValue}>{number(balance)}</span>
-            <span className={phone.tileLabel}>
-              {t("stats.coins", { count: balance })}
-            </span>
-          </Link>
-        </li>
-        <li>
-          <Link href="/leaderboard" className={phone.tile}>
-            <Trophy aria-hidden />
-            <span className={phone.tileValue}>
-              {rank ? t("stats.rankValue", { rank }) : "–"}
-            </span>
-            <span className={phone.tileLabel}>{t("stats.rank")}</span>
-          </Link>
-        </li>
-      </ul>
+      <Link href="/account" className={`${home.coins} phone-only`}>
+        <Coins aria-hidden />
+        <span className={home.coinsValue}>{number(balance)}</span>
+        <span>{t("stats.coins", { count: balance })}</span>
+        <ChevronRight aria-hidden className={phone.chevron} />
+      </Link>
 
       {/* Three families of four tiles, each a lozenge of glass: the
           collection (parchment), trading (moss), playing (copper). The rest as

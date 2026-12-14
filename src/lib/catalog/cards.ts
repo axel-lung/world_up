@@ -90,7 +90,7 @@ export type PrintedSeries = { name: string; number: number; total: number };
 /** The series printed on each card's footer (its region first), by card ID. */
 export async function printedSeries(cardIds: number[]): Promise<Map<number, PrintedSeries>> {
   if (cardIds.length === 0) return new Map();
-  const order = sql.raw(`ARRAY[${SERIES_ORDER.map((type) => `'${type}'`).join(', ')}]::series_type[]`);
+  const order = sql`ARRAY[${sql.join(SERIES_ORDER.map((type) => sql`${type}`), sql`, `)}]::series_type[]`;
   const rows = await db
     .selectDistinctOn([cardSeries.cardId], {
       cardId: cardSeries.cardId,

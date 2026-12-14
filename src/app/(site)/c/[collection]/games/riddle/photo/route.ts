@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { detailResponse } from '@/lib/game/minigame-photo';
 import { practiceRiddlePhoto, riddlePhoto } from '@/lib/game/riddles';
 import { getActiveCollection } from '@/lib/game/rules';
+import { allowHeavy, tooManyRequests } from '@/lib/heavy-requests';
 import { getSession } from '@/lib/session';
 
 // The riddle's detail: ?day=2026-12-08&step=1 for the day's riddle, up to the
@@ -10,6 +11,7 @@ export async function GET(request: Request, ctx: RouteContext<'/c/[collection]/g
   const [session, collection] = await Promise.all([getSession(), getActiveCollection((await ctx.params).collection)]);
   if (!collection) return new Response(null, { status: 404 });
   if (!session) return new Response(null, { status: 401 });
+  if (!allowHeavy('gamePhoto', session.user.id)) return tooManyRequests();
   const params = new URL(request.url).searchParams;
   const step = z.coerce.number().int().min(0).max(3).safeParse(params.get('step') ?? '0');
   if (!step.success) return new Response(null, { status: 400 });

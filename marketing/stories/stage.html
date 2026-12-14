@@ -1,0 +1,240 @@
+<!doctype html>
+<!-- The stage render.mjs films: setup(data) once, then seek(seconds) draws one frame.
+     Everything is a function of the time, so that a frame is the same whoever draws it. -->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;800;900&family=Alfa+Slab+One&family=Cinzel:wght@700;900&display=block"
+    />
+    <style>
+      * { box-sizing: border-box; margin: 0; }
+      body { width: 1080px; height: 1920px; overflow: hidden; background: #0f0f11; color: #fff; font-family: 'Alegreya Sans', sans-serif; }
+      .shot { position: absolute; inset: 0; overflow: hidden; background: #0f0f11; }
+      .shot > img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; }
+      .shot > img.back { filter: blur(38px) brightness(0.5) saturate(1.1); }
+      .fire { position: absolute; inset: 0; mix-blend-mode: screen; }
+      .shade { position: absolute; inset: 0; background: linear-gradient(#0f0f1199, #0f0f1100 18%, #0f0f1100 48%, #0f0f11b8 66%, #0f0f11d9); }
+
+      .date { position: absolute; left: 70px; top: 250px; font: 170px/1 'Alfa Slab One', serif; color: #f0d2a8; text-shadow: 0 6px 0 #6a3a1c, 0 12px 40px #000c; }
+      .place { position: absolute; left: 70px; top: 270px; padding: 14px 28px 16px; border-left: 8px solid #e0954f; background: #18181bd9; font: 700 44px/1.2 'Cinzel', serif; color: #f8e6c8; }
+      .credit { position: absolute; left: 70px; top: 1500px; font: 500 28px/1.2 'Alegreya Sans', sans-serif; color: #f8e6c8cc; text-shadow: 0 1px 6px #000; }
+
+      /* Clear of the apps' own buttons: nothing that counts under 1550 nor right of 930 */
+      .words { position: absolute; left: 70px; width: 860px; top: 1180px; height: 290px; display: flex; align-items: center; justify-content: center; text-align: center; font: 900 88px/1.04 'Alegreya Sans', sans-serif; text-wrap: balance; text-shadow: 0 0 22px #000, 0 4px 14px #000, 0 2px 3px #000; }
+
+      svg.map { position: absolute; inset: 0; width: 1080px; height: 1920px; background: #15222b; }
+      svg.map path.land { fill: #a58c63; stroke: #7d6845; stroke-width: 0.5; vector-effect: none; }
+      svg.map .route { fill: none; stroke: #fff; stroke-linecap: round; }
+      svg.map text { font-family: 'Cinzel', serif; font-weight: 900; fill: #f8e6c8; paint-order: stroke; stroke: #15222b; }
+
+      .end { background: radial-gradient(circle at 50% 38%, #34343a, #18181b 60%, #0f0f11); }
+      .end img { position: absolute; left: 310px; top: 400px; width: 460px; height: 460px; object-fit: contain; }
+      .end .name { position: absolute; left: 0; right: 0; top: 900px; text-align: center; font: 900 110px/1 'Cinzel', serif; color: #f0d2a8; }
+    </style>
+  </head>
+  <body>
+    <script>
+      const W = 1080;
+      const H = 1920;
+      const FADE = 0.2;
+      const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+      const mix = (a, b, p) => a + (b - a) * p;
+      const ease = (p) => p * p * (3 - 2 * p);
+      const add = (parent, tag, cls, text) => {
+        const el = parent.appendChild(document.createElement(tag));
+        if (cls) el.className = cls;
+        if (text) el.textContent = text;
+        return el;
+      };
+      const LINKS = new Set("le la les un une des du de d'un à au aux en et y a ses son sa ce ces est sont on il que qui pour dans sous sur par ne se lui 18 19 600".split(' '));
+      let data;
+      let words;
+
+      /** Cuts a sentence into what fits on screen, at its punctuation first; each piece gets a share of the shot's time by its length. */
+      function subtitles({ text, start, seconds }) {
+        const pieces = [];
+        for (const clause of text.replace(/ ([?!:;»])/g, ' $1').match(/[^.,?!:…]+[.,?!:…]*/g) ?? []) {
+          const list = clause.trim().split(' ').filter(Boolean);
+          const total = list.join(' ').length;
+          const count = Math.ceil(total / 36);
+          let first = 0;
+          for (let k = 1; k < count; k++) {
+            // The cut nearest to an even share, never after a word that calls for the next one
+            let best = null;
+            for (let i = first + 1; i < list.length; i++) {
+              if (LINKS.has(list[i - 1].toLowerCase())) continue;
+              const off = Math.abs(list.slice(0, i).join(' ').length - (total * k) / count);
+              if (!best || off < best.off) best = { i, off };
+            }
+            if (!best) break;
+            pieces.push(list.slice(first, best.i).join(' '));
+            first = best.i;
+          }
+          pieces.push(list.slice(first).join(' '));
+        }
+        // A pause at the end of a sentence lasts as long as a few more letters
+        const weight = (p) => p.length + (/[.?!…]$/.test(p) ? 7 : /[,:]$/.test(p) ? 3 : 0);
+        const sum = pieces.reduce((s, p) => s + weight(p), 0);
+        let at = start;
+        return pieces.map((piece) => {
+          const from = at;
+          at += (weight(piece) / sum) * seconds;
+          return { piece, from, to: at };
+        });
+      }
+
+      const SVG = 'http://www.w3.org/2000/svg';
+      const svg = (parent, tag, attributes) => {
+        const el = parent.appendChild(document.createElementNS(SVG, tag));
+        for (const [k, v] of Object.entries(attributes)) el.setAttribute(k, v);
+        return el;
+      };
+
+      /** The stones' journey: by rail from Paris to Marseille, then by sea to Ajaccio (src/lib/map/projection.ts's projection). */
+      function buildMap(root) {
+        const boxes = data.departments.map(({ bbox }) => bbox);
+        const west = Math.min(...boxes.map((b) => b[0]));
+        const south = Math.min(...boxes.map((b) => b[1]));
+        const east = Math.max(...boxes.map((b) => b[2]));
+        const north = Math.max(...boxes.map((b) => b[3]));
+        const k = Math.cos((((south + north) / 2) * Math.PI) / 180);
+        const scale = data.map.width / ((east - west) * k);
+        const at = (lat, lon) => [(lon - west) * k * scale, (north - lat) * scale];
+        const [paris, lyon, marseille, ajaccio] = [at(48.86, 2.33), at(45.76, 4.84), at(43.3, 5.37), at(41.93, 8.74)];
+        const el = svg(root, 'svg', { class: 'map' });
+        for (const { d } of data.departments) svg(el, 'path', { d, class: 'land' });
+        const rail = svg(el, 'path', { class: 'route', d: `M${paris} Q${mix(paris[0], lyon[0], 0.75)} ${mix(paris[1], lyon[1], 0.35)} ${lyon} T${marseille}` });
+        const sea = svg(el, 'path', { class: 'route', d: `M${marseille} Q${marseille[0] + 35} ${ajaccio[1] + 6} ${ajaccio}` });
+        const places = [
+          ['Paris', paris, 0, -9, 'middle'],
+          ['Marseille', marseille, 0, 16, 'middle'],
+          ['Ajaccio', ajaccio, -7, 3, 'end'],
+        ].map(([label, [x, y], dx, dy, anchor]) => {
+          const g = svg(el, 'g', {});
+          svg(g, 'circle', { cx: 0, cy: 0, r: 3.4, fill: '#f0d2a8', stroke: '#6a3a1c', 'stroke-width': 1.4 });
+          svg(g, 'text', { x: dx, y: dy, 'font-size': 13, 'stroke-width': 3, 'text-anchor': anchor }).textContent = label;
+          return { g, x, y };
+        });
+        const dot = svg(el, 'circle', { r: 4.5, fill: '#fff', stroke: '#e0954f', 'stroke-width': 2.4 });
+        const lengths = [rail.getTotalLength(), sea.getTotalLength()];
+
+        return (p) => {
+          // The times follow the voice: the crates, the train, the boat, then the road up
+          const train = ease(clamp((p - 0.16) / 0.2));
+          const boat = ease(clamp((p - 0.38) / 0.2));
+          const up = ease(clamp((p - 0.6) / 0.14));
+          const point = boat > 0 ? sea.getPointAtLength(boat * lengths[1]) : rail.getPointAtLength(train * lengths[0]);
+          const zoom = mix(mix(2.5, 3.2, train), 8, up); // px per unit of the drawing
+          const span = { w: W / zoom, h: H / zoom };
+          const x = point.x - span.w / 2;
+          const y = point.y - span.h * 0.42;
+          el.setAttribute('viewBox', `${x} ${y} ${span.w} ${span.h}`);
+          const size = 2.6 / zoom; // the marks keep their size on screen
+          for (const place of places) place.g.setAttribute('transform', `translate(${place.x} ${place.y}) scale(${size * 1.5})`);
+          for (const [route, length, part] of [[rail, lengths[0], train], [sea, lengths[1], boat]]) {
+            route.setAttribute('stroke-width', 11 / zoom);
+            route.setAttribute('stroke-dasharray', `${part * length} ${length + 1}`);
+            route.setAttribute('visibility', part > 0 ? 'visible' : 'hidden');
+          }
+          dot.setAttribute('transform', `translate(${point.x} ${point.y}) scale(${size * 1.5})`);
+        };
+      }
+
+      async function setup(value) {
+        data = value;
+        for (const shot of data.shots) {
+          const root = (shot.root = add(document.body, 'div', 'shot'));
+          if (shot.carte) shot.draw = buildMap(root);
+          if (shot.fin) {
+            root.classList.add('end');
+            const logo = add(root, 'img');
+            logo.src = data.logo;
+            await logo.decode();
+            add(root, 'div', 'name', 'World Up');
+          }
+          if (shot.image) {
+            if (shot.entier) {
+              shot.back = add(root, 'img', 'back');
+              shot.back.src = shot.src;
+              await shot.back.decode();
+            }
+            shot.img = add(root, 'img');
+            shot.img.src = shot.src;
+            await shot.img.decode();
+          }
+          if (!shot.fin) add(root, 'div', 'shade');
+          if (shot.effet === 'feu') shot.fire = add(root, 'div', 'fire');
+          if (shot.date) shot.mark = add(root, 'div', 'date', shot.date);
+          if (shot.lieu) shot.mark = add(root, 'div', 'place', shot.lieu);
+          if (shot.credit) add(root, 'div', 'credit', shot.credit);
+          shot.subtitles = subtitles(shot);
+        }
+        words = add(document.body, 'div', 'words');
+        await Promise.all(
+          ['900 88px "Alegreya Sans"', '500 28px "Alegreya Sans"', '170px "Alfa Slab One"', '900 110px Cinzel', '700 44px Cinzel'].map((f) =>
+            document.fonts.load(f, 'Éàœ 1871'),
+          ),
+        );
+        for (const family of ['Alegreya Sans', 'Alfa Slab One', 'Cinzel']) {
+          if (![...document.fonts].some((f) => f.family.replaceAll('"', '') === family && f.status === 'loaded')) throw new Error(`Font not loaded: ${family}`);
+        }
+      }
+
+      /** Places an image so that the point at (x %, y %) sits mid-screen, never uncovering an edge. */
+      function place(img, base, [x, y, zoom], boxH = H, top = 0) {
+        const s = base * zoom;
+        const w = img.naturalWidth * s;
+        const h = img.naturalHeight * s;
+        const left = clamp(W / 2 - (x / 100) * w, W - w, 0);
+        const up = top + clamp(boxH / 2 - (y / 100) * h, boxH - h, 0);
+        img.style.transform = `translate(${left}px, ${up}px) scale(${s})`;
+      }
+
+      function seek(t) {
+        for (const shot of data.shots) {
+          const local = t - shot.start;
+          const visible = local >= 0 && local < shot.seconds + FADE;
+          shot.root.style.display = visible ? 'block' : 'none';
+          if (!visible) continue;
+          // Each shot fades in over the one before, which stays under it meanwhile
+          shot.root.style.opacity = shot.start ? clamp(local / FADE) : 1;
+          const p = clamp(local / shot.seconds);
+          shot.draw?.(p);
+          if (shot.img) {
+            const [from, to] = shot.camera;
+            const now = from.map((v, i) => mix(v, to[i], ease(p) * 0.5 + p * 0.5));
+            const { naturalWidth: w, naturalHeight: h } = shot.img;
+            if (shot.entier) {
+              // The whole width in a taller window, over the same image blurred
+              const boxH = 1000;
+              shot.img.style.clipPath = '';
+              place(shot.img, Math.max(W / w, boxH / h), now, boxH, 250);
+              place(shot.back, Math.max(W / w, H / h), [50, 50, 1.15]);
+              const s = Math.max(W / w, boxH / h) * now[2];
+              const up = new DOMMatrix(shot.img.style.transform).f;
+              shot.img.style.clipPath = `inset(${(250 - up) / s}px 0 ${(up + h * s - 250 - boxH) / s}px 0)`;
+            } else place(shot.img, Math.max(W / w, H / h), now);
+          }
+          if (shot.fire) {
+            const flicker = 0.8 + 0.1 * Math.sin(local * 9) + 0.1 * Math.sin(local * 23 + 1);
+            shot.fire.style.background = `radial-gradient(130% 75% at ${50 + 8 * Math.sin(local * 2)}% 100%, rgb(255 120 24 / ${0.85 * flicker}), rgb(205 52 0 / ${0.6 * flicker}) 40%, rgb(120 20 0 / ${0.25 * flicker}) 70%, transparent)`;
+          }
+          if (shot.mark) {
+            // On the map, the figure waits for the road up
+            const q = ease(clamp((local - (shot.carte ? shot.seconds * 0.62 : 0.1)) / 0.35));
+            shot.mark.style.opacity = q;
+            shot.mark.style.transform = `translateX(${(1 - q) * -60}px)`;
+          }
+        }
+        const current = data.shots.findLast((shot) => t >= shot.start);
+        const line = current.subtitles.find(({ to }) => t < to) ?? current.subtitles.at(-1);
+        words.textContent = line?.piece ?? '';
+        const pop = clamp((t - (line?.from ?? 0)) / 0.1);
+        words.style.transform = `scale(${mix(0.93, 1, pop)})`;
+        words.style.color = /\d{4}/.test(line?.piece ?? '') ? '#f0d2a8' : '#fff';
+      }
+    </script>
+  </body>
+</html>

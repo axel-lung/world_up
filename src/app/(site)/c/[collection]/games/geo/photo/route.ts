@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { geoRoundPhoto, practiceGeoPhoto } from '@/lib/game/geo-games';
 import { photoResponse } from '@/lib/game/minigame-photo';
 import { getActiveCollection } from '@/lib/game/rules';
+import { allowHeavy, tooManyRequests } from '@/lib/heavy-requests';
 import { getSession } from '@/lib/session';
 
 // The map game's photo: ?day=2026-12-08&position=2 for one of the day's, once
@@ -10,6 +11,7 @@ export async function GET(request: Request, ctx: RouteContext<'/c/[collection]/g
   const [session, collection] = await Promise.all([getSession(), getActiveCollection((await ctx.params).collection)]);
   if (!collection) return new Response(null, { status: 404 });
   if (!session) return new Response(null, { status: 401 });
+  if (!allowHeavy('gamePhoto', session.user.id)) return tooManyRequests();
   const params = new URL(request.url).searchParams;
 
   const token = params.get('t');

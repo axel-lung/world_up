@@ -1,6 +1,7 @@
 import { PgBoss } from 'pg-boss';
 import { requireEnv } from '@/lib/env';
-import { createQueues } from '@/lib/queues';
+import { createQueues, queues } from '@/lib/queues';
+import { reportServerError } from '@/lib/server-errors';
 import { createJobs } from '@/worker/jobs';
 
 // Docker kills the container 30 s after SIGTERM (stop_grace_period): stop
@@ -11,12 +12,23 @@ const STOP_TIMEOUT_MS = 25_000;
 async function main() {
   const boss = new PgBoss(requireEnv('DATABASE_URL'));
   const jobs = createJobs(boss);
-  boss.on('error', (error) => console.error('pg-boss error:', error));
+  boss.on('error', (error) => {
+    console.error('pg-boss error:', error);
+    reportServerError('worker');
+  });
   await boss.start();
 
   await createQueues(boss);
   for (const job of jobs) {
-    await boss.work(job.name, job.options ?? {}, job.handler);
+    await boss.work(job.name, job.options ?? {}, async (batch) => {
+      try {
+        return await job.handler(batch);
+      } catch (error) {
+        // A push service that is down for a while is no error of ours
+        if (job.name !== queues.push.name) reportServerError(`worker ${job.name}`);
+        throw error;
+      }
+    });
   }
   console.log(`Worker ready, ${jobs.length} queue(s)`);
 

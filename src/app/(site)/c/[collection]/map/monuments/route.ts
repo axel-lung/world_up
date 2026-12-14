@@ -1,4 +1,5 @@
 import { getActiveCollection } from '@/lib/game/rules';
+import { allowHeavy, tooManyRequests } from '@/lib/heavy-requests';
 import { listMonuments, monumentsVersion } from '@/lib/map/monuments';
 import { getSession } from '@/lib/session';
 
@@ -10,6 +11,7 @@ export async function GET(request: Request, ctx: RouteContext<'/c/[collection]/m
   const [session, collection] = await Promise.all([getSession(), getActiveCollection((await ctx.params).collection)]);
   if (!collection) return new Response(null, { status: 404 });
   if (!session) return new Response(null, { status: 401 });
+  if (!allowHeavy('monumentList', session.user.id)) return tooManyRequests();
   const [version, monuments] = await Promise.all([monumentsVersion(collection.id), listMonuments(collection.id)]);
   const asked = new URL(request.url).searchParams.get('v');
   return Response.json(

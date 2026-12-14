@@ -48,18 +48,27 @@ Une seule application TypeScript, une base PostgreSQL et Stripe suffisent pour l
 | E-mails | Brevo ou Postmark | E-mails de vérification et reçus |
 | Tâches de fond | File de tâches sur PostgreSQL (pg-boss), dans un conteneur worker | Imports du catalogue, e-mails, sans service en plus |
 | Hébergement | Serveur existant situé dans l'UE : Docker Compose derrière Traefik | RGPD ; HTTPS et routage déjà en place |
-| Suivi | Sentry pour les erreurs ; Matomo ou Plausible pour l'audience | Mesure d'audience sans traceur publicitaire |
+| Suivi | Erreurs du serveur envoyées par e-mail à l'administrateur (décidé le 14 décembre 2026, à la place de Sentry) ; Matomo ou Plausible pour l'audience | Aucun prestataire de plus ; mesure d'audience sans traceur publicitaire |
 | Tests | Vitest, Playwright | Tests unitaires et parcours complets |
 | Pipeline catalogue | Scripts Python déjà écrits (dossier `scripts/`) | Extraction Wikidata et Commons déjà testée |
 
 ## Déploiement
 
-Le site se déploie avec Docker Compose sur le serveur existant, derrière le Traefik déjà en place. Le fichier reprend la structure fournie ; « worldup » est le nom technique du projet, tiré du nom du jeu. Ajouts : le worker monte aussi le volume des images et le dossier d'import du catalogue, et le service web le dossier du fond de carte (`map/`, en lecture seule).
+Le site se déploie avec Docker Compose sur le serveur existant, derrière le Traefik déjà en place. Le fichier reprend la structure fournie ; « worldup » est le nom technique du projet, tiré du nom du jeu. Ajouts : le worker monte aussi le volume des images et le dossier d'import du catalogue, et le service web le dossier du fond de carte (`map/`, en lecture seule). Depuis le 14 décembre 2026, les conteneurs sont verrouillés (aucun privilège, système de fichiers en lecture seule), la base vit sur un réseau sans accès à Internet, chaque service ne reçoit que les secrets dont il a besoin, et Traefik limite le débit de chaque adresse IP.
 
 ```yaml
 # Fixed project name: volumes and the internal network are prefixed with
 # "worldup" whatever the folder the repo is cloned into.
 name: worldup
+
+# What an intruder in a container could do is little: no added privilege, no
+# writing outside the volumes, no fork bomb (decided on 2026-12-14).
+x-locked: &locked
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: [/tmp]
+  pids_limit: 256
 
 services:
   worldup-db:
@@ -71,6 +80,12 @@ services:
       POSTGRES_USER: worldup
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes: [pgdata:/var/lib/postgresql/data]
+    security_opt: ["no-new-privileges:true"]
+    # What its entrypoint needs to give the data folder to postgres, then become it
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    # No way out to the Internet
+    networks: [data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U worldup -d worldup"]
       interval: 5s
@@ -80,8 +95,14 @@ services:
     container_name: worldup-migrate
     image: worldup-app
     build: .
+    <<: *locked
     command: ["node", "migrate.js"]
-    env_file: .env
+    # The only service that signs in as the database's owner. It gives the web
+    # app's and the worker's account its rights, when APP_DATABASE_URL names one.
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      APP_DATABASE_URL: ${APP_DATABASE_URL:-}
+    networks: [data]
     depends_on:
       worldup-db: { condition: service_healthy }
 
@@ -91,7 +112,18 @@ services:
     container_name: worldup-web
     image: worldup-app
     restart: unless-stopped
+    <<: *locked
+    tmpfs: [/tmp, "/app/.next/cache:uid=1000,gid=1000,mode=0700,size=64m"]
+    mem_limit: 1536m
     env_file: .env
+    # The limited database account, and none of the secrets it has no use for
+    environment:
+      DATABASE_URL: ${APP_DATABASE_URL:-${DATABASE_URL}}
+      APP_DATABASE_URL: ""
+      POSTGRES_PASSWORD: ""
+      BREVO_API_KEY: ""
+      VAPID_PRIVATE_KEY: ""
+      BACKUP_S3_SECRET_KEY: ""
     # The card images, and the map's tiles and glyphs (map/README.md)
     volumes:
       - uploads:/app/uploads
@@ -105,6 +137,11 @@ services:
       - "traefik.http.routers.worldup.tls=true"
       - "traefik.http.routers.worldup.tls.certresolver=myresolver"
       - "traefik.http.services.worldup.loadbalancer.server.port=3000"
+      # One IP address can't flood the site. Players behind one mobile operator's
+      # address share this: it is far above what they need together.
+      - "traefik.http.routers.worldup.middlewares=worldup-flood"
+      - "traefik.http.middlewares.worldup-flood.ratelimit.average=100"
+      - "traefik.http.middlewares.worldup-flood.ratelimit.burst=400"
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health >/dev/null || exit 1"]
       interval: 30s
@@ -118,39 +155,73 @@ services:
       worldup-migrate: { condition: service_completed_successfully }
     networks:
       - default
+      - data
       - traefik
 
   worldup-worker:
     container_name: worldup-worker
     image: worldup-app
     restart: unless-stopped
+    <<: *locked
+    mem_limit: 1536m
     command: ["node", "worker.js"]
     env_file: .env
-    # The catalogue import writes the card images and reads the export folder.
+    environment:
+      DATABASE_URL: ${APP_DATABASE_URL:-${DATABASE_URL}}
+      APP_DATABASE_URL: ""
+      POSTGRES_PASSWORD: ""
+      AUTH_SECRET: ""
+      GOOGLE_CLIENT_SECRET: ""
+      BACKUP_S3_SECRET_KEY: ""
+    networks: [default, data]
+    # The catalogue import writes the card images and reads the export folder;
+    # the last backup's date is checked every day.
     volumes:
       - uploads:/app/uploads
       - ./import:/app/import:ro
+      - backup-status:/app/backup-status:ro
     # Time for the run in progress to finish on a stop (an e-mail waits 10 s at most).
     stop_grace_period: 30s
     depends_on:
       worldup-migrate: { condition: service_completed_successfully }
 
+  # A dump a day, encrypted and copied off the server once the .env says how
+  # (backup/backup.sh).
   worldup-backup:
     container_name: worldup-backup
-    image: postgres:16-alpine
+    image: worldup-backup
+    build: ./backup
     restart: unless-stopped
+    <<: *locked
+    # ./backups belongs to whoever cloned the repository
+    cap_add: [DAC_OVERRIDE]
     environment:
       PGPASSWORD: ${POSTGRES_PASSWORD}
-    volumes: [./backups:/backups]
-    entrypoint: ["/bin/sh", "-c", "while true; do pg_dump -h worldup-db -U worldup -Fc worldup > /backups/worldup-$$(date +%F).dump; find /backups -name '*.dump' -mtime +14 -delete; sleep 86400; done"]
+      DB_HOST: worldup-db
+      DB_USER: worldup
+      DB_NAME: worldup
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      BACKUP_S3_REGION: ${BACKUP_S3_REGION:-}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_ACCESS_KEY: ${BACKUP_S3_ACCESS_KEY:-}
+      BACKUP_S3_SECRET_KEY: ${BACKUP_S3_SECRET_KEY:-}
+    networks: [default, data]
+    volumes:
+      - ./backups:/backups
+      - backup-status:/status
     depends_on:
       worldup-db: { condition: service_healthy }
 
 volumes:
   pgdata:
   uploads:
+  backup-status:
 
 networks:
+  # The database and what talks to it
+  data:
+    internal: true
   traefik:
     name: traefik
     external: true
@@ -164,9 +235,9 @@ networks:
 - `/api/health` répond 200 quand l'application et la base répondent ; l'application écoute sur le port 3000.
 - Les images des cartes vivent dans `/app/uploads` et sont servies par l'application avec un cache long (`Cache-Control: public, max-age=31536000, immutable`).
 - Import du catalogue : le pipeline dépose son export dans `./import` sur le serveur, puis `docker compose exec worldup-worker node import-catalog.js` l'importe.
-- Un `.env.example` dans le dépôt, le vrai `.env` sur le serveur seulement : `APP_DOMAIN`, `POSTGRES_PASSWORD`, `DATABASE_URL` (hôte `worldup-db`, port 5432), `AUTH_SECRET`, `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` (connexion Google), `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, la clé du service d'e-mails, `SENTRY_DSN`.
+- Un `.env.example` dans le dépôt, le vrai `.env` sur le serveur seulement : `APP_DOMAIN`, `POSTGRES_PASSWORD`, `DATABASE_URL` (hôte `worldup-db`, port 5432), `AUTH_SECRET`, `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` (connexion Google), `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, la clé du service d'e-mails, `APP_DATABASE_URL` (compte de base de données limité du site et du worker), `BACKUP_AGE_RECIPIENT` et `BACKUP_S3_*` (sauvegardes chiffrées et copiées ailleurs). Sans ces trois derniers réglages, le site démarre quand même, avec le compte propriétaire et des sauvegardes en clair.
 - Mise en production : `git pull`, puis `docker compose up -d --build`. Les migrations passent avant le redémarrage de web et worker, et Traefik n'envoie le trafic qu'à un conteneur en bonne santé.
-- Sauvegardes : `./backups` garde 14 jours sur le serveur. Ajouter une copie quotidienne hors du serveur (par exemple rclone vers un stockage objet), sinon une panne du serveur emporte aussi les sauvegardes.
+- Sauvegardes : `./backups` garde 14 jours sur le serveur. L'image `worldup-backup` (dossier `backup/`) chiffre chaque sauvegarde avec une clé publique `age`, dont la clé privée reste hors du serveur, et la copie chaque jour dans un stockage objet S3 ; une sauvegarde en clair ne quitte jamais le serveur. [securite.md](securite.md) dit comment régler les deux et restaurer une sauvegarde.
 - Préproduction : une copie du fichier avec un autre `name`, d'autres noms de conteneurs et de routeur Traefik, et un autre `APP_DOMAIN`. Sans cela, les deux piles entrent en conflit sur le serveur.
 
 ### Application Android
@@ -332,6 +403,8 @@ Toute la logique de jeu s'exécute sur le serveur : le navigateur affiche, il ne
 **Anti-abus**
 
 - Limite de débit sur l'inscription, la connexion et l'ouverture de paquets.
+- L'inscription et la connexion sont limitées par adresse IP (5 inscriptions par heure, 10 connexions par quart d'heure) et, depuis le 14 décembre 2026, par adresse e-mail, quelle que soit l'IP : 5 inscriptions par heure, 20 connexions ratées par heure (une connexion réussie ou un nouveau mot de passe remet le compteur à zéro), et 5 e-mails du même type par heure, 15 par jour. La réponse ne dit jamais si l'adresse a un compte.
+- Les requêtes lourdes d'un joueur connecté sont limitées aussi (photos et entraînement des mini-jeux, liste des monuments de la carte, export des données), et Traefik limite chaque adresse IP à 100 requêtes par seconde, avec des pointes à 400 (depuis le 14 décembre 2026).
 - Détection des comptes multiples (même moyen de paiement, même adresse e-mail une fois normalisée ; pas d'empreinte d'appareil sans consentement) et bannissement depuis le back-office.
 
 ## Social et marché
@@ -481,10 +554,16 @@ Le site est hébergé dans l'Union européenne et ne collecte que l'e-mail, la d
 
 - Mots de passe hachés en argon2id ; limite de tentatives de connexion ; vérification de l'e-mail avant tout achat.
 - Connexion avec Google en option (OAuth, portées `openid` et `email` seulement : ni nom ni photo). L'inscription avec Google demande d'abord le pseudo, la date de naissance (18 ans et plus) et l'acceptation des CGU, vérifiés par le serveur avant de partir chez Google ; une connexion Google ne crée jamais de compte seule. L'adresse confirmée par Google sert d'e-mail vérifié ; une adresse qui a déjà un compte confirmé s'y rattache. Aucun jeton de Google n'est conservé. Un joueur inscrit avec Google peut se créer un mot de passe par « Mot de passe oublié ».
-- Back-office réservé aux administrateurs, avec double authentification et journal d'audit.
+- Back-office réservé aux administrateurs, avec double authentification et journal d'audit, que le compte de base de données du site ne peut pas réécrire. Une session y donne accès 12 heures ; il faut ensuite se reconnecter avec un code.
+- Compte administrateur : Google permet d'y jouer, jamais d'ouvrir le back-office, de toucher à la double authentification ni de supprimer le compte (décidé le 14 décembre 2026). Ces actions demandent une session ouverte avec le mot de passe et un code.
+- Seuls les points d'accès d'authentification dont le site se sert existent ; les autres répondent 404.
+- Changer de mot de passe déconnecte les autres appareils et envoie un e-mail au joueur.
+- Alertes par e-mail à l'administrateur (décidées le 14 décembre 2026), sans donnée personnelle : connexion au back-office, double authentification activée, série d'échecs de connexion, erreurs du serveur, sauvegarde manquante.
 - Secrets (clés Stripe, base de données) hors du code, dans le fichier .env du serveur, jamais dans le dépôt.
 - Signature des webhooks Stripe vérifiée à chaque appel.
-- Dépendances surveillées (alertes de sécurité automatiques).
+- En-têtes de sécurité sur toutes les réponses : HTTPS imposé (HSTS), politique de sécurité du contenu (CSP) avec un nonce par page, site jamais affiché dans le cadre d'un autre, position réservée au site, caméra et micro refusés.
+- Dépendances surveillées (alertes et correctifs de sécurité automatiques de GitHub), code analysé par CodeQL à chaque envoi et chaque semaine. Le dépôt reste public (décidé le 14 décembre 2026) : aucun secret ni état réel du serveur n'y est écrit.
+- Réglages du serveur et des comptes extérieurs, et marche à suivre en cas d'incident : [securite.md](securite.md).
 
 **Données personnelles (RGPD)**
 
@@ -497,9 +576,10 @@ Le site est hébergé dans l'Union européenne et ne collecte que l'e-mail, la d
 
 **Exploitation**
 
-- Sauvegarde quotidienne par le conteneur worldup-backup, conservée 14 jours sur le serveur et copiée hors du serveur ; une restauration testée avant le lancement.
+- Sauvegarde quotidienne par le conteneur worldup-backup, chiffrée, conservée 14 jours sur le serveur et copiée hors du serveur ; l'administrateur est prévenu si aucune n'a réussi depuis 26 heures. L'intégration continue restaure une sauvegarde chiffrée à chaque envoi ; une restauration sur le serveur est testée avant le lancement.
 - Trois environnements : développement, préproduction (Stripe en mode test, pile Compose séparée), production.
-- Erreurs remontées dans Sentry, alertes en cas d'échec des webhooks ou des imports.
+- Erreurs du serveur envoyées par e-mail à l'administrateur, une fois par heure au plus : l'endroit et le nombre, le détail restant dans les journaux. Alertes en cas d'échec des webhooks (lot 4) ou des imports.
+- Surveillance extérieure de `/api/health`, puisqu'un serveur arrêté ne prévient personne.
 
 ## Recette
 

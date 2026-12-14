@@ -36,6 +36,12 @@ export const queues = {
     name: 'streak-reminder',
     options: { retryLimit: 3, retryDelay: 300, expireInSeconds: 600, deleteAfterSeconds: 7 * 86_400 },
   },
+  // Tells the administrator when the last backup is too old
+  // (src/worker/check-backup.ts). Every morning.
+  backupCheck: {
+    name: 'backup-check',
+    options: { retryLimit: 3, retryDelay: 600, expireInSeconds: 60, deleteAfterSeconds: 7 * 86_400 },
+  },
   // A notification for one device (src/worker/send-push.ts), sent by notify()
   // in the event's transaction. A push still unsent after an hour is dropped:
   // the notification stays on /activity.
@@ -59,6 +65,7 @@ const schedules = [
   { queue: queues.marketSettle.name, cron: '* * * * *' },
   { queue: queues.packsFull.name, cron: '* * * * *' },
   { queue: queues.streakReminder.name, cron: '0 20 * * *' },
+  { queue: queues.backupCheck.name, cron: '0 9 * * *' },
 ];
 
 export async function createQueues(boss: PgBoss): Promise<void> {

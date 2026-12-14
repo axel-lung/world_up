@@ -43,3 +43,6 @@ QUI_SERT_A_QUOI.md
 NOTES.md
 *NOTES.xlsx
 marketing/tiktok-music/*
+# The stories' pictures (each story.md links to them) and their rendered videos
+/marketing/stories/*/images/
+/marketing/stories/*/out/

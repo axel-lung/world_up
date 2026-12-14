@@ -2,6 +2,7 @@
 
 import { z } from 'zod';
 import { db } from '@/db';
+import { allowHeavy } from '@/lib/heavy-requests';
 import { requireSession } from '@/lib/session';
 import { GameError, type GameErrorCode } from './game-error';
 import { checkPracticeGeo, type GeoRoundResult, guessGeo, newPracticeGeo, startGeoRound } from './geo-games';
@@ -88,6 +89,7 @@ export async function newPracticeRiddleAction(input: { collection: string }): Pr
   const parsed = z.object({ collection: slug }).safeParse(input);
   const player = parsed.success ? await playerIn(parsed.data.collection, (paths) => paths.riddlePractice) : null;
   if (!player) return { ok: false, error: 'server' };
+  if (!allowHeavy('practiceRound', player.user.id)) return { ok: false, error: 'practiceTooFast' };
   const round = await newPracticeRiddle(player.collection.id, new Date());
   return round ? { ok: true, ...round } : { ok: false, error: 'server' };
 }
@@ -158,6 +160,7 @@ export async function newPracticeGeoAction(input: { collection: string }): Promi
   const parsed = z.object({ collection: slug }).safeParse(input);
   const player = parsed.success ? await playerIn(parsed.data.collection, (paths) => paths.geoPractice) : null;
   if (!player) return { ok: false, error: 'server' };
+  if (!allowHeavy('practiceRound', player.user.id)) return { ok: false, error: 'practiceTooFast' };
   const sealed = await newPracticeGeo(player.collection.id, new Date());
   return sealed ? { ok: true, token: sealed } : { ok: false, error: 'server' };
 }

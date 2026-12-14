@@ -1,6 +1,6 @@
 # Registre des traitements – World Up
 
-Version du 25 octobre 2026. Registre tenu par l'éditeur au titre de l'article 30 du RGPD, à présenter à la CNIL sur demande. Il décrit les traitements du code actuel ; le lot 4 (paiements) y ajoutera le sien.
+Version du 14 décembre 2026. Registre tenu par l'éditeur au titre de l'article 30 du RGPD, à présenter à la CNIL sur demande. Il décrit les traitements du code actuel ; le lot 4 (paiements) y ajoutera le sien.
 
 **Responsable du traitement** : l'éditeur du site (coordonnées sur `/legal-notice`, à compléter selon le statut juridique retenu).
 **Délégué à la protection des données** : aucun (non obligatoire). Contact pour les demandes : l'adresse `PUBLISHER_EMAIL`.
@@ -16,7 +16,7 @@ Version du 25 octobre 2026. Registre tenu par l'éditeur au titre de l'article 3
 | Destinataires | Éditeur ; hébergeur (sous-traitant, Union européenne) |
 | Transferts hors UE | Aucun |
 | Conservation | Inscription non confirmée : 30 jours. Compte : jusqu'à sa suppression, ou 3 ans sans activité (e-mail de prévenance 30 jours avant). Sauvegardes : 14 jours |
-| Sécurité | HTTPS, hachage argon2id, limites de tentatives, secrets hors du dépôt, sauvegardes quotidiennes |
+| Sécurité | HTTPS, hachage argon2id, limites de tentatives, secrets hors du dépôt, compte de base de données limité, conteneurs verrouillés, sauvegardes quotidiennes chiffrées, dont la clé reste hors du serveur (`docs/securite.md`) |
 
 ## 2. Amis, échanges et enchères
 
@@ -47,7 +47,7 @@ Version du 25 octobre 2026. Registre tenu par l'éditeur au titre de l'article 3
 
 | | |
 | --- | --- |
-| Finalité | Confirmation de l'adresse, mot de passe oublié, alerte d'inscription avec une adresse connue, avertissement avant suppression d'un compte inactif |
+| Finalité | Confirmation de l'adresse, mot de passe oublié ou changé, alerte d'inscription avec une adresse connue, avertissement avant suppression d'un compte inactif |
 | Base légale | Exécution du contrat |
 | Données | E-mail, lien à usage unique |
 | Destinataires | Brevo (sous-traitant, France) |
@@ -78,9 +78,9 @@ Version du 25 octobre 2026. Registre tenu par l'éditeur au titre de l'article 3
 
 | | |
 | --- | --- |
-| Finalité | Limiter les tentatives de connexion et d'inscription, détecter les comptes multiples (adresse e-mail normalisée ; moyen de paiement au lot 4) |
+| Finalité | Limiter les tentatives de connexion et d'inscription, prévenir l'administrateur d'une série d'échecs (leur nombre seulement), détecter les comptes multiples (adresse e-mail normalisée ; moyen de paiement au lot 4) |
 | Base légale | Intérêt légitime |
-| Données | Adresse IP, en mémoire du serveur web seulement, le temps de la fenêtre de limitation ; e-mail |
+| Données | Adresse IP et adresse e-mail saisie, en mémoire du serveur web seulement, le temps de la fenêtre de limitation (une journée au plus) ; e-mail normalisé du compte |
 | Conservation | En mémoire ; journaux d'accès de Traefik : durée à fixer s'ils sont activés |
 
 ## 7. Back-office
@@ -100,5 +100,6 @@ Cookie de session (connexion, 30 jours au plus), exempté de consentement ; le c
 ## Contrats de sous-traitance à signer
 
 - Hébergeur du serveur.
+- Hébergeur des copies de sauvegarde (Union européenne), dès que la copie hors du serveur est activée ; l'ajouter alors aux destinataires, ici et sur `/privacy`.
 - Brevo (accord de traitement des données dans son interface).
 - Stripe, au lot 4.
